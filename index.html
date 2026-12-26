@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=5" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=6" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -28,7 +28,6 @@
   </head>
   <body>
     <div class="app-layout">
-      <!-- القائمة الجانبية القابلة للطي والتكبير -->
       <aside class="sidebar" id="sidebar">
         <div class="sidebar__top">
           <div class="sidebar__header">
@@ -71,14 +70,12 @@
         </div>
       </aside>
 
-      <!-- منطقة العمل الرئيسية -->
       <main class="main-area">
         <header class="topbar">
           <button class="icon-btn mobile-menu-btn" id="openSidebarMobile"><i class="bx bx-menu"></i></button>
-          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> 3.5 Flash-Lite</div>
+          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision & Fast AI</div>
         </header>
 
-        <!-- شاشة الترحيب الوسطى -->
         <section class="welcome-screen" id="welcomeScreen">
           <div class="welcome-center">
             <div class="welcome-orb">
@@ -88,21 +85,27 @@
           </div>
         </section>
 
-        <!-- سجل الرسائل -->
         <section class="chat-messages hide" id="chatMessages"></section>
 
-        <!-- شريط الكتابة السفلي -->
         <footer class="input-dock">
+          <!-- شريط معاينة الصورة المرفوعة من الجهاز -->
+          <div id="imagePreviewBar" class="hide" style="width:100%; max-width:740px; margin-bottom:8px; display:flex; align-items:center; gap:10px; background:rgba(30,41,59,0.85); padding:8px 14px; border-radius:16px; border:1px solid rgba(96,165,250,0.3);">
+            <img id="previewThumb" src="" alt="Preview" style="width:48px; height:48px; object-fit:cover; border-radius:8px;" />
+            <span style="font-size:0.85rem; color:#93c5fd; flex:1;">🖼️ صورة جاهزة للإرسال والتحليل</span>
+            <button type="button" id="removeAttachedImg" style="background:transparent; border:none; color:#ef4444; font-size:1.2rem; cursor:pointer;" title="إزالة الصورة">✕</button>
+          </div>
+
           <form class="prompt-box" id="promptForm">
-            <button type="button" class="prompt-action-btn" id="quickImgBtn" title="تبديل وضع رسم الصور">
+            <!-- حقل اختيار صورة مخفي يفتحه زر + -->
+            <input type="file" id="imageUploadInput" accept="image/*" class="hide" />
+            <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز ليراها الذكاء الاصطناعي">
               <i class="bx bx-plus"></i>
             </button>
             <input
               type="text"
               id="promptInput"
-              placeholder="اكتب رسالتك هنا، أو ابدأ بـ 'ارسم' لصناعة صورة..."
+              placeholder="اسأل أي شيء، ارفع صورة (+), أو اطلب رسم صورة..."
               autocomplete="off"
-              required
             />
             <button type="submit" class="prompt-send-btn" id="sendBtn" title="إرسال">
               <i class="bx bx-up-arrow-alt"></i>
@@ -110,7 +113,7 @@
           </form>
 
           <div class="mode-pills">
-            <button type="button" class="mode-pill active" id="modeChatBtn">💬 دردشة سريعة</button>
+            <button type="button" class="mode-pill active" id="modeChatBtn">💬 دردشة وتحليل</button>
             <button type="button" class="mode-pill" id="modeImageBtn">🎨 رسم صورة</button>
           </div>
 
