@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=10" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=12" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -80,7 +80,7 @@
       <main class="main-area">
         <header class="topbar">
           <button type="button" class="icon-btn mobile-menu-btn" id="openSidebarMobile" title="القائمة"><i class="bx bx-menu"></i></button>
-          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision &amp; Studio</div>
+          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision, Video &amp; Studio</div>
         </header>
 
         <section class="welcome-screen" id="welcomeScreen">
@@ -95,27 +95,31 @@
         <section class="chat-messages hide" id="chatMessages"></section>
 
         <footer class="input-dock">
-          <div id="imagePreviewBar" class="preview-bar hide">
+          <div id="mediaPreviewBar" class="preview-bar hide">
             <img id="previewThumb" src="" alt="Preview" />
-            <span>🖼️ صورة جاهزة للإرسال والتحليل</span>
-            <button type="button" id="removeAttachedImg" title="إزالة الصورة">✕</button>
+            <span id="previewLabel">🖼️ ملف جاهز للإرسال والتحليل</span>
+            <button type="button" id="removeAttachedMedia" title="إزالة الملف">✕</button>
           </div>
 
           <form class="prompt-box" id="promptForm">
-            <input type="file" id="imageUploadInput" accept="image/*" class="hide" />
-            <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز">
+            <input type="file" id="mediaUploadInput" accept="image/*,video/mp4,video/webm" class="hide" />
+            <button type="button" class="prompt-action-btn" id="attachMediaBtn" title="رفع صورة أو فيديو قصير لتحليله">
               <i class="bx bx-plus"></i>
             </button>
 
             <input
               type="text"
               id="promptInput"
-              placeholder="اسأل أي شيء، أو فعّل أيقونة الرسم للصور..."
+              placeholder="اسأل، ارفع صورة/فيديو (+), أو فعّل الرسم/الفيديو..."
               autocomplete="off"
             />
 
             <button type="button" class="prompt-action-btn img-toggle-btn" id="toggleDrawModeBtn" title="تفعيل / إلغاء وضع صناعة الصور">
               <i class="bx bx-image-add"></i>
+            </button>
+
+            <button type="button" class="prompt-action-btn img-toggle-btn" id="toggleVideoModeBtn" title="تفعيل / إلغاء وضع صناعة الفيديو">
+              <i class="bx bx-video-plus"></i>
             </button>
 
             <button type="submit" class="prompt-send-btn" id="sendBtn" title="إرسال">
