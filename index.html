@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=9" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=10" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -27,7 +27,6 @@
     </script>
   </head>
   <body>
-    <!-- طبقة النقاط الضوئية الخافتة في الخلفية -->
     <div class="starfield" aria-hidden="true">
       <span class="sparkle s1"></span>
       <span class="sparkle s2"></span>
@@ -49,12 +48,12 @@
               </div>
               <span class="hide-on-collapse">L.ai</span>
             </div>
-            <button class="icon-btn" id="toggleSidebar" title="طيّ / تكبير القائمة">
+            <button type="button" class="icon-btn" id="toggleSidebar" title="طيّ / تكبير القائمة">
               <i class="bx bx-dock-right"></i>
             </button>
           </div>
 
-          <button class="new-chat-btn" id="newChatBtn" title="محادثة جديدة">
+          <button type="button" class="new-chat-btn" id="newChatBtn" title="محادثة جديدة">
             <i class="bx bx-edit"></i>
             <span class="hide-on-collapse">محادثة جديدة</span>
           </button>
@@ -65,7 +64,7 @@
 
         <div class="sidebar__bottom">
           <div class="sidebar__item" id="themeToggler" title="تبديل المظهر">
-            <i class="bx bx-sun"></i>
+            <i class="bx bx-sun" id="themeIcon"></i>
             <span class="hide-on-collapse">تبديل المظهر</span>
           </div>
           <div class="sidebar__user">
@@ -80,7 +79,7 @@
 
       <main class="main-area">
         <header class="topbar">
-          <button class="icon-btn mobile-menu-btn" id="openSidebarMobile" title="القائمة"><i class="bx bx-menu"></i></button>
+          <button type="button" class="icon-btn mobile-menu-btn" id="openSidebarMobile" title="القائمة"><i class="bx bx-menu"></i></button>
           <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision &amp; Studio</div>
         </header>
 
@@ -96,7 +95,6 @@
         <section class="chat-messages hide" id="chatMessages"></section>
 
         <footer class="input-dock">
-          <!-- معاينة الصورة المرفوعة من الجهاز -->
           <div id="imagePreviewBar" class="preview-bar hide">
             <img id="previewThumb" src="" alt="Preview" />
             <span>🖼️ صورة جاهزة للإرسال والتحليل</span>
@@ -105,8 +103,7 @@
 
           <form class="prompt-box" id="promptForm">
             <input type="file" id="imageUploadInput" accept="image/*" class="hide" />
-            <!-- زر + لرفع صورة من الجهاز -->
-            <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز ليراها الذكاء الاصطناعي">
+            <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز">
               <i class="bx bx-plus"></i>
             </button>
 
@@ -117,12 +114,10 @@
               autocomplete="off"
             />
 
-            <!-- أيقونة تفعيل/إلغاء وضع صناعة الصور قبل السهم مباشرة -->
             <button type="button" class="prompt-action-btn img-toggle-btn" id="toggleDrawModeBtn" title="تفعيل / إلغاء وضع صناعة الصور">
               <i class="bx bx-image-add"></i>
             </button>
 
-            <!-- سهم الإرسال -->
             <button type="submit" class="prompt-send-btn" id="sendBtn" title="إرسال">
               <i class="bx bx-up-arrow-alt"></i>
             </button>
