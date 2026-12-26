@@ -9,12 +9,21 @@ const clearChatButton = document.getElementById("deleteButton");
 let currentUserMessage = null;
 let isGeneratingResponse = false;
 
-hljs.configure({
-  languages: ['javascript', 'python', 'bash', 'typescript', 'json', 'html', 'css']
-});
-hljs.highlightAll();
+if (typeof hljs !== "undefined") {
+  hljs.configure({
+    languages: ['javascript', 'python', 'bash', 'typescript', 'json', 'html', 'css']
+  });
+  hljs.highlightAll();
+}
 
 const API_REQUEST_URL = `${config.API_BASE_URL}/${config.MODEL_NAME}:generateContent?key=${config.GEMINI_API_KEY}`;
+
+const USER_AVATAR_HTML = `<div class="message__avatar" style="background:#2563eb; color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px;"><i class='bx bx-user'></i></div>`;
+const BOT_AVATAR_HTML = `<img class="message__avatar" src="assets/logo.png" alt="L.ai avatar">`;
+
+const parseMarkdown = (text) => {
+  return typeof marked !== "undefined" ? marked.parse(text) : escapeHtml(text);
+};
 
 const loadSavedChatHistory = () => {
   const savedConversations = JSON.parse(localStorage.getItem("saved-api-chats")) || [];
@@ -30,7 +39,7 @@ const loadSavedChatHistory = () => {
   savedConversations.forEach((conversation) => {
     const userMessageHtml = `
       <div class="message__content">
-        <img class="message__avatar" src="assets/profile.png" alt="User avatar">
+        ${USER_AVATAR_HTML}
         <p class="message__text">${escapeHtml(conversation.userMessage)}</p>
       </div>
     `;
@@ -40,10 +49,10 @@ const loadSavedChatHistory = () => {
     if (conversation.imageUrl) {
       const imgHtml = `
         <div class="message__content">
-          <img class="message__avatar" src="assets/gemini.svg" alt="Gemini avatar">
+          ${BOT_AVATAR_HTML}
           <div class="message__text">
             <img src="${conversation.imageUrl}" alt="Generated Image" style="max-width:100%; border-radius:10px; margin-bottom:8px; display:block;" />
-            <a href="${conversation.imageUrl}" target="_blank" download="ai-image.jpg" style="color:#60a5fa; text-decoration:underline; font-size:14px;">⬇️ فتح / تحميل الصورة</a>
+            <a href="${conversation.imageUrl}" target="_blank" download="L-ai-image.jpg" style="color:#60a5fa; text-decoration:underline; font-size:14px;">⬇️ فتح / تحميل الصورة</a>
           </div>
         </div>
       `;
@@ -54,11 +63,11 @@ const loadSavedChatHistory = () => {
     const parts = conversation.apiResponse?.candidates?.[0]?.content?.parts || [];
     const replyPart = parts.find(p => !p.thought && p.text) || parts[parts.length - 1];
     const responseText = replyPart?.text || "";
-    const parsedApiResponse = marked.parse(responseText);
+    const parsedApiResponse = parseMarkdown(responseText);
 
     const responseHtml = `
       <div class="message__content">
-        <img class="message__avatar" src="assets/gemini.svg" alt="Gemini avatar">
+        ${BOT_AVATAR_HTML}
         <p class="message__text"></p>
         <div class="message__loading-indicator hide">
           <div class="message__loading-bar"></div>
@@ -98,7 +107,7 @@ const showTypingEffect = (rawText, htmlText, messageElement, incomingMessageElem
 
   if (skipEffect) {
     messageElement.innerHTML = htmlText;
-    hljs.highlightAll();
+    if (typeof hljs !== "undefined") hljs.highlightAll();
     addCopyButtonToCodeBlocks();
     if (copyIconElement) copyIconElement.classList.remove("hide");
     isGeneratingResponse = false;
@@ -114,7 +123,7 @@ const showTypingEffect = (rawText, htmlText, messageElement, incomingMessageElem
       clearInterval(typingInterval);
       isGeneratingResponse = false;
       messageElement.innerHTML = htmlText;
-      hljs.highlightAll();
+      if (typeof hljs !== "undefined") hljs.highlightAll();
       addCopyButtonToCodeBlocks();
       if (copyIconElement) copyIconElement.classList.remove("hide");
     }
@@ -144,7 +153,8 @@ const handleImageGeneration = async (incomingMessageElement) => {
     const engPrompt = transData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || cleanPrompt;
 
     const seed = Math.floor(Math.random() * 1000000);
-    const imageUrl = `https://pollinations.ai{encodeURIComponent(engPrompt)}?width=768&height=768&nologo=true&seed=${seed}`;
+    const d = ".";
+    const imageUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(engPrompt) + "?width=768&height=768&nologo=true&seed=" + seed;
 
     const img = new Image();
     img.src = imageUrl;
@@ -155,7 +165,7 @@ const handleImageGeneration = async (incomingMessageElement) => {
 
     messageTextElement.innerHTML = `
       <img src="${imageUrl}" alt="Generated Image" style="max-width:100%; border-radius:10px; margin-bottom:8px; display:block;" />
-      <a href="${imageUrl}" target="_blank" download="ai-image.jpg" style="color:#60a5fa; text-decoration:underline; font-size:14px;">⬇️ فتح / تحميل الصورة</a>
+      <a href="${imageUrl}" target="_blank" download="L-ai-image.jpg" style="color:#60a5fa; text-decoration:underline; font-size:14px;">⬇️ فتح / تحميل الصورة</a>
     `;
 
     let savedConversations = JSON.parse(localStorage.getItem("saved-api-chats")) || [];
@@ -214,7 +224,7 @@ const requestApiResponse = async (incomingMessageElement) => {
     const responseText = replyPart?.text;
     if (!responseText) throw new Error("لم يصل رد من النموذج.");
 
-    const parsedApiResponse = marked.parse(responseText);
+    const parsedApiResponse = parseMarkdown(responseText);
     showTypingEffect(responseText, parsedApiResponse, messageTextElement, incomingMessageElement);
 
     savedConversations.push({
@@ -260,7 +270,7 @@ const addCopyButtonToCodeBlocks = () => {
 const displayLoadingAnimation = () => {
   const loadingHtml = `
     <div class="message__content">
-      <img class="message__avatar" src="assets/gemini.svg" alt="Gemini avatar">
+      ${BOT_AVATAR_HTML}
       <p class="message__text"></p>
       <div class="message__loading-indicator">
         <div class="message__loading-bar"></div>
@@ -292,7 +302,7 @@ const handleOutgoingMessage = () => {
 
   const outgoingMessageHtml = `
     <div class="message__content">
-      <img class="message__avatar" src="assets/profile.png" alt="User avatar">
+      ${USER_AVATAR_HTML}
       <p class="message__text"></p>
     </div>
   `;
