@@ -39,6 +39,10 @@ if (localStorage.getItem("lai_theme") === "light") {
   if (icon) icon.className = "bx bx-moon";
 }
 
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.getVoices();
+}
+
 document.addEventListener("click", () => {
   if (openDropdownId !== null) {
     openDropdownId = null;
@@ -147,9 +151,12 @@ function enhanceCodeBlocks() {
 }
 
 function toggleSpeakText(text, btnElement) {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio = null;
+  if (currentAudio || ("speechSynthesis" in window && window.speechSynthesis.speaking)) {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     document.querySelectorAll(".speak-btn").forEach(b => {
       b.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
     });
@@ -164,33 +171,47 @@ function toggleSpeakText(text, btnElement) {
 
   if (!cleanText) return;
 
-  const chunks = cleanText.match(/.{1,170}(\s|$)/g) || [cleanText];
-  let index = 0;
-
   btnElement.innerHTML = '<i class="bx bx-stop-circle" style="color:#f87171;"></i> <span style="color:#f87171;">إيقاف</span>';
 
-  function playNextChunk() {
-    if (index >= chunks.length) {
+  const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  const arabicVoice = voices.find(v => v.lang.includes("ar"));
+
+  if (arabicVoice) {
+    const utter = new SpeechSynthesisUtterance(cleanText);
+    utter.voice = arabicVoice;
+    utter.lang = arabicVoice.lang;
+    utter.onend = () => {
+      btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
+    };
+    window.speechSynthesis.speak(utter);
+    return;
+  }
+
+  const chunks = cleanText.match(/.{1,160}(\s|$)/g) || [cleanText];
+  let idx = 0;
+
+  function playCloudChunk() {
+    if (idx >= chunks.length) {
       currentAudio = null;
       btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
       return;
     }
+    const q = encodeURIComponent(chunks[idx++].trim());
+    const url = "https://api" + d + "streamelements" + d + "com/kappa/v2/speech?voice=Zeina&text=" + q;
 
-    const part = encodeURIComponent(chunks[index++].trim());
-    const ttsUrl = "https://translate" + d + "google" + d + "com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=" + part;
-
-    currentAudio = new Audio(ttsUrl);
-    currentAudio.onended = playNextChunk;
+    currentAudio = new Audio(url);
+    currentAudio.onended = playCloudChunk;
     currentAudio.onerror = () => {
       currentAudio = null;
       btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
-      alert("⚠️ تعذر تشغيل الصوت، تأكد من اتصال الإنترنت.");
+      alert("⚠️ متصفحك يمنع الصوت الخارجي ولا يحتوي على حزمة صوت عربي.");
     };
     currentAudio.play();
   }
 
-  playNextChunk();
+  playCloudChunk();
 }
+
 
 function renderSidebar() {
   chatCounterEl.innerText = "المحادثات (" + chats.length + "/3)";
@@ -248,7 +269,6 @@ function renderSidebar() {
     chatSlotsEl.appendChild(div);
   });
 }
-
 
 function renderMessages() {
   const chat = getActiveChat();
@@ -312,6 +332,7 @@ function renderMessages() {
   enhanceCodeBlocks();
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
+
 
 document.getElementById("newChatBtn").onclick = () => {
   if (chats.length >= 3) { alert("⚠️ 3 محادثات هو أقصى حد مسموح به! احذف محادثة أولًا."); return; }
@@ -418,9 +439,7 @@ async function handleSend(rawText) {
       if (!res.ok) throw new Error(data.error?.message || "حدث خطأ في الاتصال بالخادم، يرجى المحاولة لاحقًا.");
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد من النموذج.";
 
-
-
-            const drawMatch = reply.match(/\[DRAW:\s*(.*?)\]/i);
+      const drawMatch = reply.match(/\[DRAW:\s*(.*?)\]/i);
       if (drawMatch && drawMatch[1]) {
         thinkingDiv.replaceWith(createThinkingBox("🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳"));
         await generateAndShowImage(drawMatch[1].trim(), userText, chat);
