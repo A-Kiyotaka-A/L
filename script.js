@@ -14,6 +14,7 @@ let isBusy = false;
 let attachedMediaBase64 = null;
 let attachedMediaMime = null;
 let attachedMediaType = null;
+let openDropdownId = null;
 
 const sidebarEl = document.getElementById("sidebar");
 const chatSlotsEl = document.getElementById("chatSlots");
@@ -36,6 +37,14 @@ if (localStorage.getItem("lai_theme") === "light") {
   const icon = document.getElementById("themeIcon");
   if (icon) icon.className = "bx bx-moon";
 }
+
+// إغلاق قائمة الثلاث نقاط عند الضغط في أي مكان خارجها
+document.addEventListener("click", () => {
+  if (openDropdownId !== null) {
+    openDropdownId = null;
+    renderSidebar();
+  }
+});
 
 function updateModeButtons() {
   toggleDrawModeBtn.classList.toggle("active", activeMediaMode === "image");
@@ -116,28 +125,105 @@ function parseText(txt) {
   return typeof marked !== "undefined" ? marked.parse(cleaned) : cleaned;
 }
 
+// إضافة زر نسخ تلقائي لكل صندوق كود برمجي
+function enhanceCodeBlocks() {
+  document.querySelectorAll("pre").forEach((pre) => {
+    if (pre.querySelector(".code-copy-header")) return;
+    const codeEl = pre.querySelector("code");
+    if (!codeEl) return;
+    const lang = [...codeEl.classList].find(c => c.startsWith("language-"))?.replace("language-", "") || "Code";
+
+    const header = document.createElement("div");
+    header.className = "code-copy-header";
+    header.innerHTML = '<span>' + lang.toUpperCase() + '</span><button type="button" class="code-copy-btn"><i class="bx bx-copy"></i> نسخ الكود</button>';
+
+    const btn = header.querySelector(".code-copy-btn");
+    btn.onclick = () => {
+      navigator.clipboard.writeText(codeEl.innerText);
+      btn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i> تم النسخ';
+      setTimeout(() => { btn.innerHTML = '<i class="bx bx-copy"></i> نسخ الكود'; }, 1800);
+    };
+    pre.appendChild(header);
+  });
+}
+
+// القراءة الصوتية للردود باللغة العربية
+function toggleSpeakText(text, btnElement) {
+  if (!("speechSynthesis" in window)) {
+    alert("متصفحك لا يدعم القراءة الصوتية.");
+    return;
+  }
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
+    return;
+  }
+  const cleanSpeak = text.replace(/[#*`_~]/g, "");
+  const utterance = new SpeechSynthesisUtterance(cleanSpeak);
+  utterance.lang = "ar-SA";
+  utterance.rate = 1.0;
+
+  btnElement.innerHTML = '<i class="bx bx-stop-circle" style="color:#f87171;"></i> <span style="color:#f87171;">إيقاف</span>';
+  utterance.onend = () => {
+    btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
+// رسم القائمة الجانبية مع زر الثلاث نقاط (⋮)
 function renderSidebar() {
   chatCounterEl.innerText = "المحادثات (" + chats.length + "/3)";
   chatSlotsEl.innerHTML = "";
+
   chats.forEach((chat) => {
     const div = document.createElement("div");
     div.className = "chat-slot" + (chat.id === activeChatId ? " active" : "");
-    div.innerHTML = '<div class="chat-slot__left"><i class="bx bx-message-square-detail"></i><span class="chat-slot__title hide-on-collapse">' + chat.title + '</span></div><div class="chat-slot__actions hide-on-collapse"><button type="button" class="slot-action-btn rename"><i class="bx bx-pencil"></i></button><button type="button" class="slot-action-btn del"><i class="bx bx-trash"></i></button></div>';
-    div.onclick = () => { activeChatId = chat.id; renderSidebar(); renderMessages(); if (window.innerWidth <= 820) sidebarEl.classList.remove("open"); };
-    div.querySelector(".rename").onclick = (e) => {
-      e.stopPropagation();
-      const n = prompt("أدخل الاسم الجديد للمحادثة:", chat.title);
-      if (n && n.trim()) { chat.title = n.trim(); saveChats(); renderSidebar(); }
+
+    const isMenuOpen = openDropdownId === chat.id;
+    const dropdownHtml = isMenuOpen
+      ? '<div class="slot-dropdown"><button type="button" class="rename-opt"><i class="bx bx-pencil"></i> إعادة التسمية</button><button type="button" class="del-opt"><i class="bx bx-trash"></i> حذف المحادثة</button></div>'
+      : '';
+
+    div.innerHTML = '<div class="chat-slot__left"><i class="bx bx-message-square-detail"></i><span class="chat-slot__title hide-on-collapse">' + chat.title + '</span></div><button type="button" class="dots-menu-btn hide-on-collapse" title="خيارات"><i class="bx bx-dots-vertical-rounded"></i></button>' + dropdownHtml;
+
+    div.onclick = () => {
+      activeChatId = chat.id;
+      openDropdownId = null;
+      renderSidebar();
+      renderMessages();
+      if (window.innerWidth <= 820) sidebarEl.classList.remove("open");
     };
-    div.querySelector(".del").onclick = (e) => {
+
+    const dotsBtn = div.querySelector(".dots-menu-btn");
+    dotsBtn.onclick = (e) => {
       e.stopPropagation();
-      if (confirm("حذف هذه المحادثة؟")) {
-        chats = chats.filter(c => c.id !== chat.id);
-        if (chats.length === 0) chats = [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
-        if (activeChatId === chat.id) activeChatId = chats[0].id;
-        saveChats(); renderSidebar(); renderMessages();
-      }
+      openDropdownId = isMenuOpen ? null : chat.id;
+      renderSidebar();
     };
+
+    if (isMenuOpen) {
+      div.querySelector(".rename-opt").onclick = (e) => {
+        e.stopPropagation();
+        openDropdownId = null;
+        const n = prompt("أدخل الاسم الجديد للمحادثة:", chat.title);
+        if (n && n.trim()) { chat.title = n.trim(); saveChats(); }
+        renderSidebar();
+      };
+
+      div.querySelector(".del-opt").onclick = (e) => {
+        e.stopPropagation();
+        openDropdownId = null;
+        if (confirm("هل تريد حذف هذه المحادثة؟")) {
+          chats = chats.filter(c => c.id !== chat.id);
+          if (chats.length === 0) chats = [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
+          if (activeChatId === chat.id) activeChatId = chats[0].id;
+          saveChats();
+          renderMessages();
+        }
+        renderSidebar();
+      };
+    }
+
     chatSlotsEl.appendChild(div);
   });
 }
@@ -160,12 +246,8 @@ function renderMessages() {
     const avatar = m.role === "user" ? '<div class="msg__avatar">A</div>' : '<img src="assets/logo.png" class="msg__avatar" />';
 
     let bodyHtml = "";
-    if (m.userImagePreview) {
-      bodyHtml += '<img src="' + m.userImagePreview + '" style="max-width:220px; border-radius:10px; display:block; margin-bottom:8px;" />';
-    }
-    if (m.userVideoBadge) {
-      bodyHtml += '<div style="background:rgba(255,255,255,0.12); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">🎬 ملف فيديو مرفق للتحليل</div>';
-    }
+    if (m.userImagePreview) bodyHtml += '<img src="' + m.userImagePreview + '" style="max-width:220px; border-radius:10px; display:block; margin-bottom:8px;" />';
+    if (m.userVideoBadge) bodyHtml += '<div style="background:rgba(255,255,255,0.12); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">🎬 ملف فيديو مرفق للتحليل</div>';
     if (m.imageUrl) {
       bodyHtml += '<p style="margin-bottom:8px; color:#93c5fd; font-size:0.9rem;">✨ تم رسم صورتك بنجاح:</p><img src="' + m.imageUrl + '" style="max-width:100%; border-radius:12px; display:block; margin-bottom:8px;" /><a href="' + m.imageUrl + '" target="_blank" download="L-ai.jpg" style="color:#60a5fa; font-size:0.85rem;">⬇️ تحميل الصورة</a>';
     } else if (m.videoUrl) {
@@ -177,13 +259,17 @@ function renderMessages() {
     }
 
     const bubbleClass = m.isError ? "msg__bubble error-box" : "msg__bubble";
-    const copyBtnHtml = (!m.imageUrl && !m.videoUrl && m.text)
-      ? '<button type="button" class="copy-msg-btn" title="نسخ النص"><i class="bx bx-copy"></i> <span>نسخ</span></button>'
-      : '';
+    let actionsHtml = "";
+    if (!m.imageUrl && !m.videoUrl && m.text) {
+      const speakBtn = m.role === "model" && !m.isError
+        ? '<button type="button" class="copy-msg-btn speak-btn" title="قراءة الرد صوتيًا"><i class="bx bx-volume-full"></i> <span>استماع</span></button>'
+        : '';
+      actionsHtml = '<div class="msg-actions-row"><button type="button" class="copy-msg-btn copy-btn" title="نسخ النص"><i class="bx bx-copy"></i> <span>نسخ</span></button>' + speakBtn + '</div>';
+    }
 
-    msgDiv.innerHTML = avatar + '<div class="msg__body-col"><div class="' + bubbleClass + '">' + bodyHtml + '</div>' + copyBtnHtml + '</div>';
+    msgDiv.innerHTML = avatar + '<div class="msg__body-col"><div class="' + bubbleClass + '">' + bodyHtml + '</div>' + actionsHtml + '</div>';
 
-    const copyBtn = msgDiv.querySelector(".copy-msg-btn");
+    const copyBtn = msgDiv.querySelector(".copy-btn");
     if (copyBtn) {
       copyBtn.onclick = () => {
         navigator.clipboard.writeText(m.text);
@@ -192,10 +278,16 @@ function renderMessages() {
       };
     }
 
+    const speakBtn = msgDiv.querySelector(".speak-btn");
+    if (speakBtn) {
+      speakBtn.onclick = () => toggleSpeakText(m.text, speakBtn);
+    }
+
     chatMessagesEl.appendChild(msgDiv);
   });
 
   if (typeof hljs !== "undefined") hljs.highlightAll();
+  enhanceCodeBlocks();
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
 
