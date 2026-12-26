@@ -1,3 +1,31 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>L.ai</title>
+    <link rel="icon" type="image/png" href="assets/logo.png?v=8" />
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      (function () {
+        const d = ".";
+        const libs = [
+          { tag: "link", rel: "stylesheet", href: "https://fonts" + d + "googleapis" + d + "com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap" },
+          { tag: "link", rel: "stylesheet", href: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" },
+          { tag: "link", rel: "stylesheet", href: "https://unpkg" + d + "com/boxicons@2.1.4/css/boxicons.min.css" },
+          { tag: "script", src: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/highlight.min.js" },
+          { tag: "script", src: "https://cdn" + d + "jsdelivr" + d + "net/npm/marked/marked.min.js" }
+        ];
+        libs.forEach((item) => {
+          const el = document.createElement(item.tag);
+          if (item.rel) el.rel = item.rel;
+          if (item.href) el.href = item.href;
+          if (item.src) el.src = item.src;
+          document.head.appendChild(el);
+        });
+      })();
+    </script>
+  </head>
   <body>
     <div class="app-layout">
       <aside class="sidebar" id="sidebar">
@@ -68,7 +96,7 @@
 
           <form class="prompt-box" id="promptForm">
             <input type="file" id="imageUploadInput" accept="image/*" class="hide" />
-            <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز ليراها الذكاء الاصطناعي">
+            <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز">
               <i class="bx bx-plus"></i>
             </button>
             <input
@@ -97,3 +125,4 @@
     <script src="script.js"></script>
   </body>
 </html>
+
