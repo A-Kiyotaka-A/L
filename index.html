@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=8" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=9" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -27,6 +27,18 @@
     </script>
   </head>
   <body>
+    <!-- طبقة النقاط الضوئية الخافتة في الخلفية -->
+    <div class="starfield" aria-hidden="true">
+      <span class="sparkle s1"></span>
+      <span class="sparkle s2"></span>
+      <span class="sparkle s3"></span>
+      <span class="sparkle s4"></span>
+      <span class="sparkle s5"></span>
+      <span class="sparkle s6"></span>
+      <span class="sparkle s7"></span>
+      <span class="sparkle s8"></span>
+    </div>
+
     <div class="app-layout">
       <aside class="sidebar" id="sidebar">
         <div class="sidebar__top">
@@ -52,10 +64,6 @@
         </div>
 
         <div class="sidebar__bottom">
-          <div class="sidebar__item" id="imageModeShortcut" title="استوديو الصور">
-            <i class="bx bx-image-alt"></i>
-            <span class="hide-on-collapse">استوديو الصور</span>
-          </div>
           <div class="sidebar__item" id="themeToggler" title="تبديل المظهر">
             <i class="bx bx-sun"></i>
             <span class="hide-on-collapse">تبديل المظهر</span>
@@ -72,8 +80,8 @@
 
       <main class="main-area">
         <header class="topbar">
-          <button class="icon-btn mobile-menu-btn" id="openSidebarMobile"><i class="bx bx-menu"></i></button>
-          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision &amp; Fast AI</div>
+          <button class="icon-btn mobile-menu-btn" id="openSidebarMobile" title="القائمة"><i class="bx bx-menu"></i></button>
+          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision &amp; Studio</div>
         </header>
 
         <section class="welcome-screen" id="welcomeScreen">
@@ -88,32 +96,37 @@
         <section class="chat-messages hide" id="chatMessages"></section>
 
         <footer class="input-dock">
-          <div id="imagePreviewBar" class="hide" style="width:100%; max-width:740px; margin-bottom:8px; display:flex; align-items:center; gap:10px; background:rgba(30,41,59,0.85); padding:8px 14px; border-radius:16px; border:1px solid rgba(96,165,250,0.3);">
-            <img id="previewThumb" src="" alt="Preview" style="width:48px; height:48px; object-fit:cover; border-radius:8px;" />
-            <span style="font-size:0.85rem; color:#93c5fd; flex:1;">🖼️ صورة جاهزة للإرسال والتحليل</span>
-            <button type="button" id="removeAttachedImg" style="background:transparent; border:none; color:#ef4444; font-size:1.2rem; cursor:pointer;" title="إزالة الصورة">✕</button>
+          <!-- معاينة الصورة المرفوعة من الجهاز -->
+          <div id="imagePreviewBar" class="preview-bar hide">
+            <img id="previewThumb" src="" alt="Preview" />
+            <span>🖼️ صورة جاهزة للإرسال والتحليل</span>
+            <button type="button" id="removeAttachedImg" title="إزالة الصورة">✕</button>
           </div>
 
           <form class="prompt-box" id="promptForm">
             <input type="file" id="imageUploadInput" accept="image/*" class="hide" />
-            <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز">
+            <!-- زر + لرفع صورة من الجهاز -->
+            <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز ليراها الذكاء الاصطناعي">
               <i class="bx bx-plus"></i>
             </button>
+
             <input
               type="text"
               id="promptInput"
-              placeholder="اسأل أي شيء، ارفع صورة (+), أو اطلب رسم صورة..."
+              placeholder="اسأل أي شيء، أو فعّل أيقونة الرسم للصور..."
               autocomplete="off"
             />
+
+            <!-- أيقونة تفعيل/إلغاء وضع صناعة الصور قبل السهم مباشرة -->
+            <button type="button" class="prompt-action-btn img-toggle-btn" id="toggleDrawModeBtn" title="تفعيل / إلغاء وضع صناعة الصور">
+              <i class="bx bx-image-add"></i>
+            </button>
+
+            <!-- سهم الإرسال -->
             <button type="submit" class="prompt-send-btn" id="sendBtn" title="إرسال">
               <i class="bx bx-up-arrow-alt"></i>
             </button>
           </form>
-
-          <div class="mode-pills">
-            <button type="button" class="mode-pill active" id="modeChatBtn">💬 دردشة وتحليل</button>
-            <button type="button" class="mode-pill" id="modeImageBtn">🎨 رسم صورة</button>
-          </div>
 
           <p class="footer-note">
             قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا • من صنع وإنتاج <strong dir="ltr" class="creator-glow">Anes.Zedira</strong>
@@ -125,4 +138,3 @@
     <script src="script.js"></script>
   </body>
 </html>
-
