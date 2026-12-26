@@ -307,4 +307,44 @@ pre { position: relative; direction: ltr; text-align: left; background: #0d1117;
   .prompt-box { padding: 5px 10px; }
   .prompt-box input { font-size: 0.92rem; }
 }
+/* تخصيص شريط التمرير (Scrollbar) ليتناسق مع ستايل الموقع الليلي والنهاري */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(96, 165, 250, 0.25);
+  border-radius: 10px;
+  transition: background 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+}
+
+/* شريط التمرير في الوضع النهاري (أصفر ذهبي ناعم) */
+body.light_mode ::-webkit-scrollbar-thumb {
+  background: rgba(234, 179, 8, 0.35);
+}
+
+body.light_mode ::-webkit-scrollbar-thumb:hover {
+  background: rgba(234, 179, 8, 0.75);
+}
+
+/* دعم متصفح Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(96, 165, 250, 0.3) transparent;
+}
+
+body.light_mode * {
+  scrollbar-color: rgba(234, 179, 8, 0.45) transparent;
+}
+
 
