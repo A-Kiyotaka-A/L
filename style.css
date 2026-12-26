@@ -291,3 +291,113 @@ pre { direction: ltr; text-align: left; background: #0d1117; padding: 12px; bord
   .prompt-box { padding: 5px 10px; }
   .prompt-box input { font-size: 0.92rem; }
 }
+/* قائمة الثلاث نقاط (⋮) بجانب كل محادثة */
+.chat-slot {
+  position: relative;
+}
+
+.dots-menu-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.15rem;
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dots-menu-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+}
+
+.slot-dropdown {
+  position: absolute;
+  left: 10px;
+  top: 36px;
+  background: #161b26;
+  border: 1px solid rgba(96, 165, 250, 0.3);
+  border-radius: 10px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 200;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  min-width: 135px;
+}
+
+body.light_mode .slot-dropdown {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.slot-dropdown button {
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: right;
+  width: 100%;
+}
+
+.slot-dropdown button:hover {
+  background: var(--bg-hover);
+}
+
+.slot-dropdown button.del-opt {
+  color: #ef4444;
+}
+
+/* زر نسخ الأكواد البرمجية داخل الردود */
+pre {
+  position: relative;
+  padding-top: 34px !important;
+}
+
+.code-copy-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.code-copy-btn {
+  background: transparent;
+  border: none;
+  color: #60a5fa;
+  cursor: pointer;
+  font-size: 0.76rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.code-copy-btn:hover {
+  color: #93c5fd;
+}
+
+.msg-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
