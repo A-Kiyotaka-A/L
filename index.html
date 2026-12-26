@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=3" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=5" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
         const d = ".";
         const libs = [
+          { tag: "link", rel: "stylesheet", href: "https://fonts" + d + "googleapis" + d + "com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap" },
           { tag: "link", rel: "stylesheet", href: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" },
           { tag: "link", rel: "stylesheet", href: "https://unpkg" + d + "com/boxicons@2.1.4/css/boxicons.min.css" },
           { tag: "script", src: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/highlight.min.js" },
@@ -27,36 +28,42 @@
   </head>
   <body>
     <div class="app-layout">
-      <!-- القائمة الجانبية اليمنى المطابقة للصورة -->
+      <!-- القائمة الجانبية القابلة للطي والتكبير -->
       <aside class="sidebar" id="sidebar">
         <div class="sidebar__top">
           <div class="sidebar__header">
             <div class="brand" dir="ltr">
-              <img src="assets/logo.png" alt="L.ai" class="brand__logo" />
-              <span>L.ai</span>
+              <div class="logo-glow-wrap">
+                <img src="assets/logo.png" alt="L.ai" class="brand__logo" />
+              </div>
+              <span class="hide-on-collapse">L.ai</span>
             </div>
-            <button class="icon-btn" id="toggleSidebar" title="إغلاق القائمة"><i class="bx bx-dock-right"></i></button>
+            <button class="icon-btn" id="toggleSidebar" title="طيّ / تكبير القائمة">
+              <i class="bx bx-dock-right"></i>
+            </button>
           </div>
-          <button class="new-chat-btn" id="newChatBtn">
+
+          <button class="new-chat-btn" id="newChatBtn" title="محادثة جديدة">
             <i class="bx bx-edit"></i>
-            <span>محادثة جديدة</span>
+            <span class="hide-on-collapse">محادثة جديدة</span>
           </button>
-          <div class="sidebar__section-title">المحادثات المحفوظة (3 كحد أقصى)</div>
+
+          <div class="sidebar__section-title hide-on-collapse" id="chatCounter">المحادثات (1/3)</div>
           <div class="chat-slots" id="chatSlots"></div>
         </div>
 
         <div class="sidebar__bottom">
-          <div class="sidebar__item" id="imageModeShortcut">
+          <div class="sidebar__item" id="imageModeShortcut" title="استوديو الصور">
             <i class="bx bx-image-alt"></i>
-            <span>استوديو الصور (مجانًا)</span>
+            <span class="hide-on-collapse">استوديو الصور</span>
           </div>
-          <div class="sidebar__item" id="themeToggler">
+          <div class="sidebar__item" id="themeToggler" title="تبديل المظهر">
             <i class="bx bx-sun"></i>
-            <span>تبديل المظهر</span>
+            <span class="hide-on-collapse">تبديل المظهر</span>
           </div>
           <div class="sidebar__user">
             <div class="user-badge">A</div>
-            <div class="user-info" dir="ltr">
+            <div class="user-info hide-on-collapse" dir="ltr">
               <span class="user-name">Anes.Zedira</span>
               <span class="user-role">Creator & Producer</span>
             </div>
@@ -68,21 +75,26 @@
       <main class="main-area">
         <header class="topbar">
           <button class="icon-btn mobile-menu-btn" id="openSidebarMobile"><i class="bx bx-menu"></i></button>
-          <div class="model-pill" dir="ltr">L.ai ⚡ Fast Engine</div>
+          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> 3.5 Flash-Lite</div>
         </header>
 
-        <!-- شاشة الترحيب الوسطى المطابقة للصورة -->
+        <!-- شاشة الترحيب الوسطى -->
         <section class="welcome-screen" id="welcomeScreen">
-          <h1 class="welcome-title">من أين نبدأ؟</h1>
+          <div class="welcome-center">
+            <div class="welcome-orb">
+              <img src="assets/logo.png" alt="L.ai" />
+            </div>
+            <h1 class="welcome-title">من أين نبدأ؟</h1>
+          </div>
         </section>
 
         <!-- سجل الرسائل -->
         <section class="chat-messages hide" id="chatMessages"></section>
 
-        <!-- شريط الكتابة السفلي الأنيق -->
-        <footer class="input-dock" id="inputDock">
+        <!-- شريط الكتابة السفلي -->
+        <footer class="input-dock">
           <form class="prompt-box" id="promptForm">
-            <button type="button" class="prompt-action-btn" id="quickImgBtn" title="وضع رسم الصور">
+            <button type="button" class="prompt-action-btn" id="quickImgBtn" title="تبديل وضع رسم الصور">
               <i class="bx bx-plus"></i>
             </button>
             <input
@@ -97,14 +109,13 @@
             </button>
           </form>
 
-          <!-- أزرار التبديل السريع أسفل مربع الكتابة كما في الصورة -->
           <div class="mode-pills">
-            <button type="button" class="mode-pill active" data-mode="chat" id="modeChatBtn">💬 دردشة سريعة</button>
-            <button type="button" class="mode-pill" data-mode="image" id="modeImageBtn">🎨 رسم صورة</button>
+            <button type="button" class="mode-pill active" id="modeChatBtn">💬 دردشة سريعة</button>
+            <button type="button" class="mode-pill" id="modeImageBtn">🎨 رسم صورة</button>
           </div>
 
           <p class="footer-note">
-            قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا • من صنع وإنتاج <strong dir="ltr">Anes.Zedira</strong>
+            قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا • من صنع وإنتاج <strong dir="ltr" class="creator-glow">Anes.Zedira</strong>
           </p>
         </footer>
       </main>
