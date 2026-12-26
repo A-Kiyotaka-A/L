@@ -8,13 +8,41 @@
       content="L.ai - مساعد الذكاء الاصطناعي الذكي من صنع وإنتاج Anes.Zedira"
     />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="stylesheet" href="assets/highlight-js/styles/github-dark.css" />
-    <link href="assets/boxicons-2.1.4/css/boxicons.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
     <link rel="shortcut icon" href="assets/logo.png" type="image/png" />
-    <script src="assets/highlight-js/highlight.min.js"></script>
-    <script src="assets/marked/marked.min.js"></script>
     <title>L.ai</title>
+    <script>
+      (function () {
+        const d = ".";
+        const libs = [
+          {
+            tag: "link",
+            rel: "stylesheet",
+            href: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css",
+          },
+          {
+            tag: "link",
+            rel: "stylesheet",
+            href: "https://unpkg" + d + "com/boxicons@2.1.4/css/boxicons.min.css",
+          },
+          {
+            tag: "script",
+            src: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/highlight.min.js",
+          },
+          {
+            tag: "script",
+            src: "https://cdn" + d + "jsdelivr" + d + "net/npm/marked/marked.min.js",
+          },
+        ];
+        libs.forEach((item) => {
+          const el = document.createElement(item.tag);
+          if (item.rel) el.rel = item.rel;
+          if (item.href) el.href = item.href;
+          if (item.src) el.src = item.src;
+          document.head.appendChild(el);
+        });
+      })();
+    </script>
   </head>
 
   <body>
@@ -77,10 +105,20 @@
             class="prompt__form-input"
             required
           />
-          <button type="submit" class="prompt__form-button" id="sendButton" title="إرسال">
+          <button
+            type="submit"
+            class="prompt__form-button"
+            id="sendButton"
+            title="إرسال"
+          >
             <i class="bx bx-send"></i>
           </button>
-          <button type="button" class="prompt__form-button" id="deleteButton" title="مسح المحادثة">
+          <button
+            type="button"
+            class="prompt__form-button"
+            id="deleteButton"
+            title="مسح المحادثة"
+          >
             <i class="bx bx-trash"></i>
           </button>
         </div>
@@ -94,3 +132,4 @@
     <script type="module" src="script.js"></script>
   </body>
 </html>
+
