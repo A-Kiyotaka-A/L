@@ -1,139 +1,90 @@
-import config from "./config.js";
+  <body>
+    <nav class="navbar">
+      <h3 class="navbar__logo" dir="ltr">L.ai</h3>
+      <button class="navbar__button" id="themeToggler" title="تغيير المظهر">
+        <i class="bx bx-sun"></i>
+      </button>
+    </nav>
 
-const messageForm = document.querySelector(".prompt__form");
-const chatHistoryContainer = document.querySelector(".chats");
-const suggestionItems = document.querySelectorAll(".suggests__item");
-const themeToggleButton = document.getElementById("themeToggler");
-const clearChatButton = document.getElementById("deleteButton");
-
-let currentUserMessage = null;
-let isGeneratingResponse = false;
-
-if (typeof hljs !== "undefined") {
-  hljs.configure({
-    languages: ['javascript', 'python', 'bash', 'typescript', 'json', 'html', 'css']
-  });
-  hljs.highlightAll();
-}
-
-const API_REQUEST_URL = `${config.API_BASE_URL}/${config.MODEL_NAME}:generateContent?key=${config.GEMINI_API_KEY}`;
-
-const USER_AVATAR_HTML = `<div class="message__avatar" style="background:#2563eb; color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px;"><i class='bx bx-user'></i></div>`;
-const BOT_AVATAR_HTML = `<img class="message__avatar" src="assets/logo.png" alt="L.ai avatar">`;
-
-const parseMarkdown = (text) => {
-  return typeof marked !== "undefined" ? marked.parse(text) : escapeHtml(text);
-};
-
-const loadSavedChatHistory = () => {
-  const savedConversations = JSON.parse(localStorage.getItem("saved-api-chats")) || [];
-  const isLightTheme = localStorage.getItem("themeColor") === "light_mode";
-
-  document.body.classList.toggle("light_mode", isLightTheme);
-  if (themeToggleButton) {
-    themeToggleButton.innerHTML = isLightTheme ? '<i class="bx bx-moon"></i>' : '<i class="bx bx-sun"></i>';
-  }
-
-  chatHistoryContainer.innerHTML = "";
-
-  savedConversations.forEach((conversation) => {
-    const userMessageHtml = `
-      <div class="message__content">
-        ${USER_AVATAR_HTML}
-        <p class="message__text">${escapeHtml(conversation.userMessage)}</p>
+    <header class="header">
+      <div class="header__title">
+        <h1>أهلًا بك في <span dir="ltr">L.ai</span>!</h1>
+        <h2>كيف يمكنني مساعدتك اليوم؟</h2>
       </div>
-    `;
-    const outgoingMessageElement = createChatMessageElement(userMessageHtml, "message--outgoing");
-    chatHistoryContainer.appendChild(outgoingMessageElement);
-
-    if (conversation.imageUrl) {
-      const imgHtml = `
-        <div class="message__content">
-          ${BOT_AVATAR_HTML}
-          <div class="message__text">
-            <img src="${conversation.imageUrl}" alt="Generated Image" style="max-width:100%; border-radius:10px; margin-bottom:8px; display:block;" />
-            <a href="${conversation.imageUrl}" target="_blank" download="L-ai-image.jpg" style="color:#60a5fa; text-decoration:underline; font-size:14px;">⬇️ فتح / تحميل الصورة</a>
+      <div class="suggests">
+        <div class="suggests__item">
+          <p class="suggests__item-text">
+            اكتب لي كود بايثون احترافي لتحليل البيانات
+          </p>
+          <div class="suggests__item-icon">
+            <i class="bx bx-code-alt"></i>
           </div>
         </div>
-      `;
-      chatHistoryContainer.appendChild(createChatMessageElement(imgHtml, "message--incoming"));
-      return;
-    }
-
-    const parts = conversation.apiResponse?.candidates?.[0]?.content?.parts || [];
-    const replyPart = parts.find(p => !p.thought && p.text) || parts[parts.length - 1];
-    const responseText = replyPart?.text || "";
-    const parsedApiResponse = parseMarkdown(responseText);
-
-    const responseHtml = `
-      <div class="message__content">
-        ${BOT_AVATAR_HTML}
-        <p class="message__text"></p>
-        <div class="message__loading-indicator hide">
-          <div class="message__loading-bar"></div>
-          <div class="message__loading-bar"></div>
-          <div class="message__loading-bar"></div>
+        <div class="suggests__item">
+          <p class="suggests__item-text">
+            ارسم رائد فضاء يجلس على سطح القمر ويشرب القهوة
+          </p>
+          <div class="suggests__item-icon">
+            <i class="bx bx-image-alt"></i>
+          </div>
+        </div>
+        <div class="suggests__item">
+          <p class="suggests__item-text">
+            لخّص لي خطة عمل لزيادة الإنتاجية اليومية
+          </p>
+          <div class="suggests__item-icon">
+            <i class="bx bx-compass"></i>
+          </div>
+        </div>
+        <div class="suggests__item">
+          <p class="suggests__item-text">
+            ساعدني في صياغة رسالة بريد إلكتروني رسمية
+          </p>
+          <div class="suggests__item-icon">
+            <i class="bx bx-edit-alt"></i>
+          </div>
         </div>
       </div>
-      <span onClick="copyMessageToClipboard(this)" class="message__icon hide"><i class='bx bx-copy-alt'></i></span>
-    `;
+    </header>
 
-    const incomingMessageElement = createChatMessageElement(responseHtml, "message--incoming");
-    chatHistoryContainer.appendChild(incomingMessageElement);
+    <section class="chats"></section>
 
-    const messageTextElement = incomingMessageElement.querySelector(".message__text");
-    showTypingEffect(responseText, parsedApiResponse, messageTextElement, incomingMessageElement, true);
-  });
+    <section class="prompt">
+      <form action="#" class="prompt__form" novalidate>
+        <div class="prompt__input-wrapper">
+          <input
+            type="text"
+            placeholder="اكتب رسالتك هنا... (أو ابدأ بـ 'ارسم' لصناعة صورة)"
+            class="prompt__form-input"
+            required
+          />
+          <button
+            type="submit"
+            class="prompt__form-button"
+            id="sendButton"
+            title="إرسال"
+          >
+            <i class="bx bx-send"></i>
+          </button>
+          <button
+            type="button"
+            class="prompt__form-button"
+            id="deleteButton"
+            title="مسح المحادثة"
+          >
+            <i class="bx bx-trash"></i>
+          </button>
+        </div>
+      </form>
+      <p class="prompt__disclaim" style="line-height: 1.5; font-size: 0.78rem;">
+        قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا، لذا يُرجى التحقق من المعلومات المهمة.<br />
+        من صنع وإنتاج <strong dir="ltr" style="color: #60a5fa;">Anes.Zedira</strong>
+      </p>
+    </section>
 
-  document.body.classList.toggle("hide-header", savedConversations.length > 0);
-};
-
-const escapeHtml = (str) => {
-  const div = document.createElement("div");
-  div.innerText = str;
-  return div.innerHTML;
-};
-
-const createChatMessageElement = (htmlContent, ...cssClasses) => {
-  const messageElement = document.createElement("div");
-  messageElement.classList.add("message", ...cssClasses);
-  messageElement.innerHTML = htmlContent;
-  return messageElement;
-};
-
-const showTypingEffect = (rawText, htmlText, messageElement, incomingMessageElement, skipEffect = false) => {
-  const copyIconElement = incomingMessageElement.querySelector(".message__icon");
-  if (copyIconElement) copyIconElement.classList.add("hide");
-
-  if (skipEffect) {
-    messageElement.innerHTML = htmlText;
-    if (typeof hljs !== "undefined") hljs.highlightAll();
-    addCopyButtonToCodeBlocks();
-    if (copyIconElement) copyIconElement.classList.remove("hide");
-    isGeneratingResponse = false;
-    return;
-  }
-
-  const wordsArray = rawText.split(" ");
-  let wordIndex = 0;
-
-  const typingInterval = setInterval(() => {
-    messageElement.innerText += (wordIndex === 0 ? "" : " ") + wordsArray[wordIndex++];
-    if (wordIndex === wordsArray.length) {
-      clearInterval(typingInterval);
-      isGeneratingResponse = false;
-      messageElement.innerHTML = htmlText;
-      if (typeof hljs !== "undefined") hljs.highlightAll();
-      addCopyButtonToCodeBlocks();
-      if (copyIconElement) copyIconElement.classList.remove("hide");
-    }
-  }, 40);
-};
-
-const isImageRequest = (text) => {
-  const clean = text.trim().toLowerCase();
-  return clean.startsWith("/img") || clean.startsWith("ارسم") || clean.startsWith("صمم صورة") || clean.startsWith("توليد صورة");
-};
+    <script type="module" src="script.js"></script>
+  </body>
+</html>
 const handleImageGeneration = async (incomingMessageElement) => {
   const messageTextElement = incomingMessageElement.querySelector(".message__text");
   try {
@@ -145,16 +96,19 @@ const handleImageGeneration = async (incomingMessageElement) => {
       body: JSON.stringify({
         contents: [{
           role: "user",
-          parts: [{ text: `Translate this image description into a detailed artistic English prompt only, with no extra words: ${cleanPrompt}` }]
-        }]
+          parts: [{ text: `Translate to a vivid English image prompt only (no extra text): ${cleanPrompt}` }]
+        }],
+        generationConfig: {
+          thinkingConfig: { thinkingLevel: "minimal" }
+        }
       })
     });
     const transData = await transRes.json();
-    const engPrompt = transData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || cleanPrompt;
+    const engPrompt = transData?.candidates?.[0]?.content?.parts?.find(p => !p.thought && p.text)?.text?.trim() || cleanPrompt;
 
     const seed = Math.floor(Math.random() * 1000000);
     const d = ".";
-    const imageUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(engPrompt) + "?width=768&height=768&nologo=true&seed=" + seed;
+    const imageUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(engPrompt) + "?width=640&height=640&model=flux&nologo=true&seed=" + seed;
 
     const img = new Image();
     img.src = imageUrl;
@@ -207,11 +161,16 @@ const requestApiResponse = async (incomingMessageElement) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        systemInstruction: {
+          parts: [{
+            text: "أنت L.ai، مساعد ذكي متطور من إنتاج Anes.Zedira. أجب بوضوح وذكاء وباللغة العربية، واستخدم الإيموجيات التعبيرية المناسبة 🌟، والرموز العلمية والرياضية والكيميائية الدقيقة (مثل π، Δ، ∑، ∞، √، ≈، →، H₂O، E=mc²) مع تنسيق Markdown جذاب ومنظم."
+          }]
+        },
         contents: fullContents,
         generationConfig: {
           maxOutputTokens: config.MAX_TOKENS || 8192,
           temperature: config.TEMPERATURE || 0.7,
-          thinkingConfig: { thinkingLevel: "high" }
+          thinkingConfig: { thinkingLevel: "medium" }
         }
       }),
     });
