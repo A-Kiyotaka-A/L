@@ -32,31 +32,31 @@ const imagePreviewBar = document.getElementById("imagePreviewBar");
 const previewThumb = document.getElementById("previewThumb");
 const removeAttachedImg = document.getElementById("removeAttachedImg");
 
-// زر + يفتح مستعرض الصور في الجهاز
-attachImgBtn.onclick = () => imageUploadInput.click();
-
-imageUploadInput.onchange = (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const dataUrl = reader.result;
-    attachedImageMime = file.type || "image/jpeg";
-    attachedImageBase64 = dataUrl.split(",")[1];
-    previewThumb.src = dataUrl;
-    imagePreviewBar.classList.remove("hide");
-    promptInput.focus();
+if (attachImgBtn && imageUploadInput) {
+  attachImgBtn.onclick = () => imageUploadInput.click();
+  imageUploadInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      attachedImageMime = file.type || "image/jpeg";
+      attachedImageBase64 = dataUrl.split(",")[1];
+      previewThumb.src = dataUrl;
+      imagePreviewBar.classList.remove("hide");
+      promptInput.focus();
+    };
+    reader.readAsDataURL(file);
   };
-  reader.readAsDataURL(file);
-};
+}
 
 function clearAttachment() {
   attachedImageBase64 = null;
   attachedImageMime = null;
-  imageUploadInput.value = "";
-  imagePreviewBar.classList.add("hide");
+  if (imageUploadInput) imageUploadInput.value = "";
+  if (imagePreviewBar) imagePreviewBar.classList.add("hide");
 }
-removeAttachedImg.onclick = clearAttachment;
+if (removeAttachedImg) removeAttachedImg.onclick = clearAttachment;
 
 function saveChats() {
   localStorage.setItem("lai_dynamic_chats", JSON.stringify(chats));
@@ -66,11 +66,10 @@ function getActiveChat() {
   return chats.find(c => c.id === activeChatId) || chats[0];
 }
 
-// معالجة سريعة وتنظيف الرموز العلمية والرياضية لتظهر بشكل نظيف بدون علامات $
 function cleanScientificText(txt) {
   return txt
-    .replace(/\$\$(.*?)\$\$/gs, "$1")
-    .replace(/\$(.*?)\$/g, "$1")
+    .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
+    .replace(/\$([^$]+)\$/g, "$1")
     .replace(/\\pi/g, "π")
     .replace(/\\Delta/g, "Δ")
     .replace(/\\sum/g, "∑")
@@ -91,7 +90,8 @@ function parseText(txt) {
 }
 
 function renderSidebar() {
-  chatCounterEl.innerText = `المحادثات (${chats.length}/3)`;
+  if (!chatSlotsEl) return;
+  if (chatCounterEl) chatCounterEl.innerText = "المحادثات (" + chats.length + "/3)";
   chatSlotsEl.innerHTML = "";
 
   chats.forEach((chat) => {
@@ -99,22 +99,13 @@ function renderSidebar() {
     div.className = "chat-slot" + (chat.id === activeChatId ? " active" : "");
     div.title = chat.title;
 
-    div.innerHTML = `
-      <div class="chat-slot__left">
-        <i class="bx bx-message-square-detail"></i>
-        <span class="chat-slot__title hide-on-collapse">${chat.title}</span>
-      </div>
-      <div class="chat-slot__actions hide-on-collapse">
-        <button class="slot-action-btn rename" title="تغيير الاسم"><i class="bx bx-pencil"></i></button>
-        <button class="slot-action-btn del" title="حذف المحادثة"><i class="bx bx-trash"></i></button>
-      </div>
-    `;
+    div.innerHTML = '<div class="chat-slot__left"><i class="bx bx-message-square-detail"></i><span class="chat-slot__title hide-on-collapse">' + chat.title + '</span></div><div class="chat-slot__actions hide-on-collapse"><button type="button" class="slot-action-btn rename" title="تغيير الاسم"><i class="bx bx-pencil"></i></button><button type="button" class="slot-action-btn del" title="حذف المحادثة"><i class="bx bx-trash"></i></button></div>';
 
     div.onclick = () => {
       activeChatId = chat.id;
       renderSidebar();
       renderMessages();
-      if (window.innerWidth <= 820) sidebarEl.classList.remove("open");
+      if (window.innerWidth <= 820 && sidebarEl) sidebarEl.classList.remove("open");
     };
 
     div.querySelector(".rename").onclick = (e) => {
@@ -150,33 +141,37 @@ function renderSidebar() {
 function renderMessages() {
   const chat = getActiveChat();
   if (!chat || chat.messages.length === 0) {
-    welcomeScreen.classList.remove("hide");
-    chatMessagesEl.classList.add("hide");
-    chatMessagesEl.innerHTML = "";
+    if (welcomeScreen) welcomeScreen.classList.remove("hide");
+    if (chatMessagesEl) {
+      chatMessagesEl.classList.add("hide");
+      chatMessagesEl.innerHTML = "";
+    }
     return;
   }
-  welcomeScreen.classList.add("hide");
-  chatMessagesEl.classList.remove("hide");
-  chatMessagesEl.innerHTML = "";
+  if (welcomeScreen) welcomeScreen.classList.add("hide");
+  if (chatMessagesEl) {
+    chatMessagesEl.classList.remove("hide");
+    chatMessagesEl.innerHTML = "";
+  }
 
   chat.messages.forEach(m => {
     const msgDiv = document.createElement("div");
     msgDiv.className = "msg " + (m.role === "user" ? "msg--user" : "msg--bot");
     const avatar = m.role === "user"
-      ? `<div class="msg__avatar">A</div>`
-      : `<img src="assets/logo.png" class="msg__avatar" alt="L.ai" />`;
+      ? '<div class="msg__avatar">A</div>'
+      : '<img src="assets/logo.png" class="msg__avatar" alt="L.ai" />';
 
     let bodyHtml = "";
     if (m.userImagePreview) {
-      bodyHtml += `<img src="${m.userImagePreview}" style="max-width:240px; border-radius:10px; display:block; margin-bottom:8px;" />`;
+      bodyHtml += '<img src="' + m.userImagePreview + '" style="max-width:240px; border-radius:10px; display:block; margin-bottom:8px;" />';
     }
     if (m.imageUrl) {
-      bodyHtml += `<p style="margin-bottom:8px; color:#93c5fd; font-size:0.9rem;">✨ تم رسم صورتك بنجاح:</p><img src="${m.imageUrl}" style="max-width:100%; border-radius:12px; display:block; margin-bottom:8px;" /><a href="${m.imageUrl}" target="_blank" download="L-ai.jpg" style="color:#60a5fa; font-size:0.85rem;">⬇️ تحميل الصورة</a>`;
+      bodyHtml += '<p style="margin-bottom:8px; color:#93c5fd; font-size:0.9rem;">✨ تم رسم صورتك بنجاح:</p><img src="' + m.imageUrl + '" style="max-width:100%; border-radius:12px; display:block; margin-bottom:8px;" /><a href="' + m.imageUrl + '" target="_blank" download="L-ai.jpg" style="color:#60a5fa; font-size:0.85rem;">⬇️ تحميل الصورة</a>';
     } else if (m.text) {
       bodyHtml += parseText(m.text);
     }
 
-    msgDiv.innerHTML = `${avatar}<div class="msg__bubble">${bodyHtml}</div>`;
+    msgDiv.innerHTML = avatar + '<div class="msg__bubble">' + bodyHtml + '</div>';
     chatMessagesEl.appendChild(msgDiv);
   });
 
@@ -185,46 +180,60 @@ function renderMessages() {
 }
 function setMode(mode) {
   currentMode = mode;
-  modeChatBtn.classList.toggle("active", mode === "chat");
-  modeImageBtn.classList.toggle("active", mode === "image");
-  promptInput.placeholder = mode === "image"
-    ? "اكتب وصف الصورة التي تريد رسمها..."
-    : "اسأل أي شيء، ارفع صورة (+), أو اطلب رسم صورة...";
+  if (modeChatBtn) modeChatBtn.classList.toggle("active", mode === "chat");
+  if (modeImageBtn) modeImageBtn.classList.toggle("active", mode === "image");
+  if (promptInput) {
+    promptInput.placeholder = mode === "image"
+      ? "اكتب وصف الصورة التي تريد رسمها..."
+      : "اسأل أي شيء، ارفع صورة (+), أو اطلب رسم صورة...";
+  }
 }
 
-modeChatBtn.onclick = () => setMode("chat");
-modeImageBtn.onclick = () => setMode("image");
-document.getElementById("imageModeShortcut").onclick = () => {
-  setMode("image");
-  promptInput.focus();
-  if (window.innerWidth <= 820) sidebarEl.classList.remove("open");
-};
+if (modeChatBtn) modeChatBtn.onclick = () => setMode("chat");
+if (modeImageBtn) modeImageBtn.onclick = () => setMode("image");
 
-document.getElementById("newChatBtn").onclick = () => {
-  if (chats.length >= 3) {
-    alert("⚠️ 3 محادثات هو أقصى حد مسموح به! احذف محادثة أولًا لإنشاء محادثة جديدة.");
-    return;
-  }
-  const newChat = { id: Date.now(), title: `محادثة ${chats.length + 1}`, messages: [] };
-  chats.push(newChat);
-  activeChatId = newChat.id;
-  saveChats();
-  renderSidebar();
-  renderMessages();
-};
+const imageModeShortcut = document.getElementById("imageModeShortcut");
+if (imageModeShortcut) {
+  imageModeShortcut.onclick = () => {
+    setMode("image");
+    if (promptInput) promptInput.focus();
+    if (window.innerWidth <= 820 && sidebarEl) sidebarEl.classList.remove("open");
+  };
+}
 
-document.getElementById("toggleSidebar").onclick = () => {
-  if (window.innerWidth <= 820) {
-    sidebarEl.classList.remove("open");
-  } else {
-    sidebarEl.classList.toggle("collapsed");
-  }
-};
+const newChatBtn = document.getElementById("newChatBtn");
+if (newChatBtn) {
+  newChatBtn.onclick = () => {
+    if (chats.length >= 3) {
+      alert("⚠️ 3 محادثات هو أقصى حد مسموح به! احذف محادثة أولًا لإنشاء محادثة جديدة.");
+      return;
+    }
+    const newChat = { id: Date.now(), title: "محادثة " + (chats.length + 1), messages: [] };
+    chats.push(newChat);
+    activeChatId = newChat.id;
+    saveChats();
+    renderSidebar();
+    renderMessages();
+  };
+}
 
-document.getElementById("openSidebarMobile").onclick = () => sidebarEl.classList.toggle("open");
-document.getElementById("themeToggler").onclick = () => document.body.classList.toggle("light_mode");
+const toggleSidebarBtn = document.getElementById("toggleSidebar");
+if (toggleSidebarBtn) {
+  toggleSidebarBtn.onclick = () => {
+    if (window.innerWidth <= 820) {
+      if (sidebarEl) sidebarEl.classList.remove("open");
+    } else {
+      if (sidebarEl) sidebarEl.classList.toggle("collapsed");
+    }
+  };
+}
 
-// دالة توليد الصورة وعرضها
+const openSidebarMobile = document.getElementById("openSidebarMobile");
+if (openSidebarMobile) openSidebarMobile.onclick = () => sidebarEl.classList.toggle("open");
+
+const themeToggler = document.getElementById("themeToggler");
+if (themeToggler) themeToggler.onclick = () => document.body.classList.toggle("light_mode");
+
 async function generateAndShowImage(englishOrArabicPrompt, originalLabel, chat) {
   const seed = Math.floor(Math.random() * 999999);
   const imgUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(englishOrArabicPrompt) + "?width=768&height=768&model=flux&nologo=true&seed=" + seed;
@@ -240,7 +249,7 @@ async function generateAndShowImage(englishOrArabicPrompt, originalLabel, chat) 
 }
 
 async function handleSend(rawText) {
-  const text = rawText.trim();
+  const text = (rawText || "").trim();
   if ((!text && !attachedImageBase64) || isBusy) return;
   isBusy = true;
   const chat = getActiveChat();
@@ -270,16 +279,8 @@ async function handleSend(rawText) {
   const thinkingDiv = document.createElement("div");
   thinkingDiv.className = "thinking-wrapper";
   thinkingDiv.innerHTML = isDirectImage
-    ? `
-      <div class="neon-spinner-avatar"><img src="assets/logo.png" alt="Drawing..." /></div>
-      <div class="msg__bubble" style="border-color: rgba(56, 189, 248, 0.35);">
-        🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳
-      </div>
-    `
-    : `
-      <div class="neon-spinner-avatar"><img src="assets/logo.png" alt="Thinking..." /></div>
-      <div class="neon-dots"><span></span><span></span><span></span></div>
-    `;
+    ? '<div class="neon-spinner-avatar"><img src="assets/logo.png" alt="Drawing..." /></div><div class="msg__bubble" style="border-color: rgba(56, 189, 248, 0.35);">🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳</div>'
+    : '<div class="neon-spinner-avatar"><img src="assets/logo.png" alt="Thinking..." /></div><div class="neon-dots"><span></span><span></span><span></span></div>';
   chatMessagesEl.appendChild(thinkingDiv);
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 
@@ -297,13 +298,7 @@ async function handleSend(rawText) {
       const eng = trData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || cleanDesc;
       await generateAndShowImage(eng, cleanDesc, chat);
     } else {
-      // تعليم الذكاء الاصطناعي أنه يملك أداة رسم حقيقية عبر صيغة [DRAW: ...]
-      const systemRules = `أنت L.ai، مساعد ذكي متطور من صنع وإنتاج Anes.Zedira.
-قواعدك الأساسية:
-1. أجب بالعربية الفصحى السليمة وبدقة إملائية عالية.
-2. لديك أداة رسم صور حقيقية مدمجة في الموقع! إذا طلب المستخدم منك رسم أو تخيل أو إنشاء أي صورة بأي صيغة (حتى لو لم يقل كلمة ارسم)، لا تعتذر أبدًا، بل اكتب في ردك هذا الكود فقط: [DRAW: وصف الصورة التفصيلي بالإنجليزية] وسيقوم النظام برسمها فورًا.
-3. استخدم الإيموجيات التعبيرية المناسبة 🌟.
-4. استخدم الرموز العلمية والرياضية (π, Δ, ∑, ∞, √, ≈, →, H₂O) فقط عند الحديث عن العلوم أو الرياضيات، واكتبها كرموز مباشرة بدون علامات $ حولها.`;
+      const systemRules = "أنت L.ai، مساعد ذكي متطور من صنع وإنتاج Anes.Zedira. أجب بالعربية الفصحى السليمة وبدقة إملائية عالية. لديك أداة رسم صور حقيقية مدمجة في الموقع! إذا طلب المستخدم منك رسم أو تخيل أو إنشاء أي صورة بأي صيغة، لا تعتذر أبدًا، بل اكتب في ردك هذا الكود فقط: [DRAW: وصف الصورة التفصيلي بالإنجليزية] وسيقوم النظام برسمها فورًا. استخدم الإيموجيات المناسبة 🌟. استخدم الرموز العلمية والرياضية (π, Δ, ∑, ∞, √, ≈, →, H₂O) فقط عند الحديث عن العلوم أو الرياضيات، واكتبها كرموز مباشرة بدون علامات $ حولها.";
 
       const history = [
         { role: "user", parts: [{ text: systemRules }] },
@@ -316,7 +311,6 @@ async function handleSend(rawText) {
         }
       });
 
-      // بناء الرسالة الحالية (نص + صورة إن وجدت)
       const currentParts = [{ text: userDisplayText }];
       if (imgBase64) {
         currentParts.push({
@@ -340,15 +334,9 @@ async function handleSend(rawText) {
       if (!res.ok) throw new Error(data.error?.message || "خطأ في الاتصال");
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد.";
 
-      // إذا قرر الذكاء الاصطناعي استخدام أداة الرسم ذاتيًا عبر [DRAW: ...]
       const drawMatch = reply.match(/\[DRAW:\s*(.*?)\]/i);
       if (drawMatch && drawMatch[1]) {
-        thinkingDiv.innerHTML = `
-          <div class="neon-spinner-avatar"><img src="assets/logo.png" alt="Drawing..." /></div>
-          <div class="msg__bubble" style="border-color: rgba(56, 189, 248, 0.35);">
-            🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳
-          </div>
-        `;
+        thinkingDiv.innerHTML = '<div class="neon-spinner-avatar"><img src="assets/logo.png" alt="Drawing..." /></div><div class="msg__bubble" style="border-color: rgba(56, 189, 248, 0.35);">🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳</div>';
         await generateAndShowImage(drawMatch[1].trim(), userDisplayText, chat);
       } else {
         chat.messages.push({ role: "model", text: reply });
@@ -363,12 +351,14 @@ async function handleSend(rawText) {
   }
 }
 
-promptForm.onsubmit = (e) => {
-  e.preventDefault();
-  const val = promptInput.value;
-  promptInput.value = "";
-  handleSend(val);
-};
+if (promptForm) {
+  promptForm.onsubmit = (e) => {
+    e.preventDefault();
+    const val = promptInput.value;
+    promptInput.value = "";
+    handleSend(val);
+  };
+}
 
 renderSidebar();
 renderMessages();
