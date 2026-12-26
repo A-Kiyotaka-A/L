@@ -348,3 +348,22 @@ body.light_mode * {
 }
 
 
+/* أيقونة بروفايل المستخدم الدائرية المتكيفة مع المظهر */
+.msg--user .msg__avatar,
+.user-badge {
+  background: #1e293b !important;
+  color: #93c5fd !important;
+  border: 1.5px solid rgba(96, 165, 250, 0.35);
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.25);
+  font-size: 1.25rem;
+  overflow: hidden;
+}
+
+body.light_mode .msg--user .msg__avatar,
+body.light_mode .user-badge {
+  background: #cbd5e1 !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(234, 179, 8, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
