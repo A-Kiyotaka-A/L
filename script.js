@@ -1,19 +1,22 @@
 const ENCODED_API_KEY = "QVEuQWI4Uk42S0ZzZnJyVDA2TjdhY3hXSTdhbEdrazR0RTRIQ0Ffc09ELU9zYll0d21YS3c=";
 const d = ".";
 const API_BASE_URL = "https://generativelanguage" + d + "googleapis" + d + "com/v1beta/models";
-const MODEL_NAME = "gemini-2.5-flash";
+const MODEL_NAME = "gemini-3.5-flash-lite";
 const API_URL = API_BASE_URL + "/" + MODEL_NAME + ":generateContent?key=" + atob(ENCODED_API_KEY);
 
-let chats = JSON.parse(localStorage.getItem("lai_3_chats")) || [
-  { id: 1, title: "محادثة 1 (فارغة)", messages: [] },
-  { id: 2, title: "محادثة 2 (فارغة)", messages: [] },
-  { id: 3, title: "محادثة 3 (فارغة)", messages: [] }
+let chats = JSON.parse(localStorage.getItem("lai_dynamic_chats")) || [
+  { id: Date.now(), title: "محادثة جديدة", messages: [] }
 ];
+if (chats.length === 0) {
+  chats = [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
+}
 let activeChatId = chats[0].id;
 let currentMode = "chat";
 let isBusy = false;
 
+const sidebarEl = document.getElementById("sidebar");
 const chatSlotsEl = document.getElementById("chatSlots");
+const chatCounterEl = document.getElementById("chatCounter");
 const welcomeScreen = document.getElementById("welcomeScreen");
 const chatMessagesEl = document.getElementById("chatMessages");
 const promptForm = document.getElementById("promptForm");
@@ -22,7 +25,7 @@ const modeChatBtn = document.getElementById("modeChatBtn");
 const modeImageBtn = document.getElementById("modeImageBtn");
 
 function saveChats() {
-  localStorage.setItem("lai_3_chats", JSON.stringify(chats));
+  localStorage.setItem("lai_dynamic_chats", JSON.stringify(chats));
 }
 
 function getActiveChat() {
@@ -30,26 +33,58 @@ function getActiveChat() {
 }
 
 function renderSidebar() {
+  chatCounterEl.innerText = `المحادثات (${chats.length}/3)`;
   chatSlotsEl.innerHTML = "";
-  chats.forEach(chat => {
+
+  chats.forEach((chat) => {
     const div = document.createElement("div");
     div.className = "chat-slot" + (chat.id === activeChatId ? " active" : "");
-    div.innerHTML = `<span class="chat-slot__title">💬 ${chat.title}</span><button class="chat-slot__del" title="مسح المحادثة">✕</button>`;
-    div.querySelector(".chat-slot__title").onclick = () => {
+    div.title = chat.title;
+
+    div.innerHTML = `
+      <div class="chat-slot__left">
+        <i class="bx bx-message-square-detail"></i>
+        <span class="chat-slot__title hide-on-collapse">${chat.title}</span>
+      </div>
+      <div class="chat-slot__actions hide-on-collapse">
+        <button class="slot-action-btn rename" title="تغيير الاسم"><i class="bx bx-pencil"></i></button>
+        <button class="slot-action-btn del" title="حذف المحادثة"><i class="bx bx-trash"></i></button>
+      </div>
+    `;
+
+    div.onclick = () => {
       activeChatId = chat.id;
       renderSidebar();
       renderMessages();
+      if (window.innerWidth <= 820) sidebarEl.classList.remove("open");
     };
-    div.querySelector(".chat-slot__del").onclick = (e) => {
+
+    div.querySelector(".rename").onclick = (e) => {
       e.stopPropagation();
-      if (confirm("مسح هذه المحادثة؟")) {
-        chat.messages = [];
-        chat.title = `محادثة ${chat.id} (فارغة)`;
+      const newName = prompt("أدخل الاسم الجديد للمحادثة:", chat.title);
+      if (newName && newName.trim()) {
+        chat.title = newName.trim();
+        saveChats();
+        renderSidebar();
+      }
+    };
+
+    div.querySelector(".del").onclick = (e) => {
+      e.stopPropagation();
+      if (confirm("هل تريد حذف هذه المحادثة؟")) {
+        chats = chats.filter(c => c.id !== chat.id);
+        if (chats.length === 0) {
+          chats = [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
+        }
+        if (activeChatId === chat.id) {
+          activeChatId = chats[0].id;
+        }
         saveChats();
         renderSidebar();
         renderMessages();
       }
     };
+
     chatSlotsEl.appendChild(div);
   });
 }
@@ -60,7 +95,7 @@ function parseText(txt) {
 
 function renderMessages() {
   const chat = getActiveChat();
-  if (chat.messages.length === 0) {
+  if (!chat || chat.messages.length === 0) {
     welcomeScreen.classList.remove("hide");
     chatMessagesEl.classList.add("hide");
     chatMessagesEl.innerHTML = "";
@@ -78,7 +113,7 @@ function renderMessages() {
       : `<img src="assets/logo.png" class="msg__avatar" alt="L.ai" />`;
 
     let bodyHtml = m.imageUrl
-      ? `<img src="${m.imageUrl}" style="max-width:100%; border-radius:12px; display:block; margin-bottom:8px;" /><a href="${m.imageUrl}" target="_blank" download="L-ai.jpg" style="color:#60a5fa; font-size:0.85rem;">⬇️ تحميل الصورة</a>`
+      ? `<p style="margin-bottom:8px; color:#93c5fd; font-size:0.9rem;">✨ تم رسم صورتك بنجاح:</p><img src="${m.imageUrl}" style="max-width:100%; border-radius:12px; display:block; margin-bottom:8px;" /><a href="${m.imageUrl}" target="_blank" download="L-ai.jpg" style="color:#60a5fa; font-size:0.85rem;">⬇️ تحميل الصورة</a>`
       : parseText(m.text);
 
     msgDiv.innerHTML = `${avatar}<div class="msg__bubble">${bodyHtml}</div>`;
@@ -100,29 +135,39 @@ function setMode(mode) {
 modeChatBtn.onclick = () => setMode("chat");
 modeImageBtn.onclick = () => setMode("image");
 document.getElementById("quickImgBtn").onclick = () => setMode(currentMode === "chat" ? "image" : "chat");
-document.getElementById("imageModeShortcut").onclick = () => { setMode("image"); promptInput.focus(); };
+document.getElementById("imageModeShortcut").onclick = () => {
+  setMode("image");
+  promptInput.focus();
+  if (window.innerWidth <= 820) sidebarEl.classList.remove("open");
+};
 
 document.getElementById("newChatBtn").onclick = () => {
-  const emptySlot = chats.find(c => c.messages.length === 0);
-  if (emptySlot) {
-    activeChatId = emptySlot.id;
-  } else {
-    alert("لديك 3 محادثات ممتلئة! احذف إحداها بالضغط على (✕) لبدء محادثة جديدة.");
+  if (chats.length >= 3) {
+    alert("⚠️ 3 محادثات هو أقصى حد مسموح به! احذف محادثة أولًا لإنشاء محادثة جديدة.");
+    return;
   }
+  const newChat = { id: Date.now(), title: `محادثة ${chats.length + 1}`, messages: [] };
+  chats.push(newChat);
+  activeChatId = newChat.id;
+  saveChats();
   renderSidebar();
   renderMessages();
 };
 
-document.getElementById("themeToggler").onclick = () => {
-  document.body.classList.toggle("light_mode");
+document.getElementById("toggleSidebar").onclick = () => {
+  if (window.innerWidth <= 820) {
+    sidebarEl.classList.remove("open");
+  } else {
+    sidebarEl.classList.toggle("collapsed");
+  }
 };
 
 document.getElementById("openSidebarMobile").onclick = () => {
-  document.getElementById("sidebar").classList.toggle("open");
+  sidebarEl.classList.toggle("open");
 };
 
-document.getElementById("toggleSidebar").onclick = () => {
-  document.getElementById("sidebar").classList.remove("open");
+document.getElementById("themeToggler").onclick = () => {
+  document.body.classList.toggle("light_mode");
 };
 
 async function handleSend(text) {
@@ -139,30 +184,45 @@ async function handleSend(text) {
   renderSidebar();
   renderMessages();
 
-  // مؤشر تحميل سريع
-  const loadingDiv = document.createElement("div");
-  loadingDiv.className = "msg msg--bot";
-  loadingDiv.innerHTML = `<img src="assets/logo.png" class="msg__avatar" /><div class="msg__bubble">⚡ جاري المعالجة...</div>`;
-  chatMessagesEl.appendChild(loadingDiv);
-  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  const isImg = currentMode === "image" || /^(ارسم|اصنع|صمم|توليد|\/img)/i.test(text.trim());
 
-  const isImg = currentMode === "image" || text.trim().startsWith("ارسم") || text.trim().startsWith("/img");
+  // مؤشر التفكير النيون الدائري حول الشعار + إشعار الـ 45 ثانية عند طلب صورة
+  const thinkingDiv = document.createElement("div");
+  thinkingDiv.className = "thinking-wrapper";
+  thinkingDiv.innerHTML = isImg
+    ? `
+      <div class="neon-spinner-avatar">
+        <img src="assets/logo.png" alt="Drawing..." />
+      </div>
+      <div class="msg__bubble" style="border-color: rgba(56, 189, 248, 0.35);">
+        🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳
+      </div>
+    `
+    : `
+      <div class="neon-spinner-avatar">
+        <img src="assets/logo.png" alt="Thinking..." />
+      </div>
+      <div class="neon-dots">
+        <span></span><span></span><span></span>
+      </div>
+    `;
+  chatMessagesEl.appendChild(thinkingDiv);
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 
   try {
     if (isImg) {
-      const cleanDesc = text.replace(/^(\/img|ارسم)\s*/i, "").trim();
+      const cleanDesc = text.replace(/^(\/img|ارسم|اصنع صورة|اصنع|صمم صورة|صمم|توليد صورة)\s*/i, "").trim();
       const trRes = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: "Translate to short English image prompt only: " + cleanDesc }] }],
-          generationConfig: { thinkingConfig: { thinkingBudget: 0 } }
+          contents: [{ role: "user", parts: [{ text: "Translate to detailed English image prompt only: " + cleanDesc }] }]
         })
       });
       const trData = await trRes.json();
       const eng = trData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || cleanDesc;
       const seed = Math.floor(Math.random() * 999999);
-      const imgUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(eng) + "?width=512&height=512&model=turbo&nologo=true&seed=" + seed;
+      const imgUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(eng) + "?width=768&height=768&model=flux&nologo=true&seed=" + seed;
 
       await new Promise((res, rej) => {
         const im = new Image();
@@ -186,11 +246,7 @@ async function handleSend(text) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: history,
-          generationConfig: {
-            maxOutputTokens: 2048,
-            temperature: 0.7,
-            thinkingConfig: { thinkingBudget: 0 }
-          }
+          generationConfig: { maxOutputTokens: 2048, temperature: 0.7 }
         })
       });
       const data = await res.json();
