@@ -15,6 +15,7 @@ let attachedMediaBase64 = null;
 let attachedMediaMime = null;
 let attachedMediaType = null;
 let openDropdownId = null;
+let currentAudio = null;
 
 const sidebarEl = document.getElementById("sidebar");
 const chatSlotsEl = document.getElementById("chatSlots");
@@ -38,7 +39,6 @@ if (localStorage.getItem("lai_theme") === "light") {
   if (icon) icon.className = "bx bx-moon";
 }
 
-// إغلاق قائمة الثلاث نقاط عند الضغط في أي مكان خارجها
 document.addEventListener("click", () => {
   if (openDropdownId !== null) {
     openDropdownId = null;
@@ -125,7 +125,6 @@ function parseText(txt) {
   return typeof marked !== "undefined" ? marked.parse(cleaned) : cleaned;
 }
 
-// إضافة زر نسخ تلقائي لكل صندوق كود برمجي
 function enhanceCodeBlocks() {
   document.querySelectorAll("pre").forEach((pre) => {
     if (pre.querySelector(".code-copy-header")) return;
@@ -147,30 +146,52 @@ function enhanceCodeBlocks() {
   });
 }
 
-// القراءة الصوتية للردود باللغة العربية
 function toggleSpeakText(text, btnElement) {
-  if (!("speechSynthesis" in window)) {
-    alert("متصفحك لا يدعم القراءة الصوتية.");
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+    document.querySelectorAll(".speak-btn").forEach(b => {
+      b.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
+    });
     return;
   }
-  if (window.speechSynthesis.speaking) {
-    window.speechSynthesis.cancel();
-    btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
-    return;
-  }
-  const cleanSpeak = text.replace(/[#*`_~]/g, "");
-  const utterance = new SpeechSynthesisUtterance(cleanSpeak);
-  utterance.lang = "ar-SA";
-  utterance.rate = 1.0;
+
+  const cleanText = text
+    .replace(/```[\s\(\S\)]*?```/g, " كود برمجي ")
+    .replace(/[#*`_~[\]()]/g, "")
+    .replace(/[\u{1F600}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}]/gu, "")
+    .trim();
+
+  if (!cleanText) return;
+
+  const chunks = cleanText.match(/.{1,170}(\s|$)/g) || [cleanText];
+  let index = 0;
 
   btnElement.innerHTML = '<i class="bx bx-stop-circle" style="color:#f87171;"></i> <span style="color:#f87171;">إيقاف</span>';
-  utterance.onend = () => {
-    btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
-  };
-  window.speechSynthesis.speak(utterance);
+
+  function playNextChunk() {
+    if (index >= chunks.length) {
+      currentAudio = null;
+      btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
+      return;
+    }
+
+    const part = encodeURIComponent(chunks[index++].trim());
+    const ttsUrl = "https://translate" + d + "google" + d + "com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=" + part;
+
+    currentAudio = new Audio(ttsUrl);
+    currentAudio.onended = playNextChunk;
+    currentAudio.onerror = () => {
+      currentAudio = null;
+      btnElement.innerHTML = '<i class="bx bx-volume-full"></i> <span>استماع</span>';
+      alert("⚠️ تعذر تشغيل الصوت، تأكد من اتصال الإنترنت.");
+    };
+    currentAudio.play();
+  }
+
+  playNextChunk();
 }
 
-// رسم القائمة الجانبية مع زر الثلاث نقاط (⋮)
 function renderSidebar() {
   chatCounterEl.innerText = "المحادثات (" + chats.length + "/3)";
   chatSlotsEl.innerHTML = "";
@@ -227,6 +248,7 @@ function renderSidebar() {
     chatSlotsEl.appendChild(div);
   });
 }
+
 
 function renderMessages() {
   const chat = getActiveChat();
@@ -290,7 +312,6 @@ function renderMessages() {
   enhanceCodeBlocks();
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
-
 
 document.getElementById("newChatBtn").onclick = () => {
   if (chats.length >= 3) { alert("⚠️ 3 محادثات هو أقصى حد مسموح به! احذف محادثة أولًا."); return; }
@@ -397,7 +418,9 @@ async function handleSend(rawText) {
       if (!res.ok) throw new Error(data.error?.message || "حدث خطأ في الاتصال بالخادم، يرجى المحاولة لاحقًا.");
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد من النموذج.";
 
-      const drawMatch = reply.match(/\[DRAW:\s*(.*?)\]/i);
+
+
+            const drawMatch = reply.match(/\[DRAW:\s*(.*?)\]/i);
       if (drawMatch && drawMatch[1]) {
         thinkingDiv.replaceWith(createThinkingBox("🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳"));
         await generateAndShowImage(drawMatch[1].trim(), userText, chat);
@@ -408,12 +431,19 @@ async function handleSend(rawText) {
   } catch (err) {
     chat.messages.push({ role: "model", text: err.message, isError: true });
   } finally {
-    isBusy = false; saveChats(); renderMessages();
+    isBusy = false;
+    saveChats();
+    renderMessages();
   }
 }
 
 if (promptForm) {
-  promptForm.onsubmit = (e) => { e.preventDefault(); const v = promptInput.value; promptInput.value = ""; handleSend(v); };
+  promptForm.onsubmit = (e) => {
+    e.preventDefault();
+    const v = promptInput.value;
+    promptInput.value = "";
+    handleSend(v);
+  };
 }
 
 renderSidebar();
