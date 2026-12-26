@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="L.ai - مساعد الذكاء الاصطناعي الذكي من صنع وإنتاج Anes.Zedira"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="assets/highlight-js/styles/github-dark.css" />
+    <link href="assets/boxicons-2.1.4/css/boxicons.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="shortcut icon" href="assets/logo.png" type="image/png" />
+    <script src="assets/highlight-js/highlight.min.js"></script>
+    <script src="assets/marked/marked.min.js"></script>
+    <title>L.ai</title>
+  </head>
+
+  <body>
+    <nav class="navbar">
+      <h3 class="navbar__logo" dir="ltr">L.ai</h3>
+      <button class="navbar__button" id="themeToggler" title="تغيير المظهر">
+        <i class="bx bx-sun"></i>
+      </button>
+    </nav>
+
+    <header class="header">
+      <div class="header__title">
+        <h1>أهلًا بك في <span dir="ltr">L.ai</span>!</h1>
+        <h2>كيف يمكنني مساعدتك اليوم؟</h2>
+      </div>
+      <div class="suggests">
+        <div class="suggests__item">
+          <p class="suggests__item-text">
+            اكتب لي كود بايثون احترافي لتحليل البيانات
+          </p>
+          <div class="suggests__item-icon">
+            <i class="bx bx-code-alt"></i>
+          </div>
+        </div>
+        <div class="suggests__item">
+          <p class="suggests__item-text">
+            ارسم رائد فضاء يجلس على سطح القمر ويشرب القهوة
+          </p>
+          <div class="suggests__item-icon">
+            <i class="bx bx-image-alt"></i>
+          </div>
+        </div>
+        <div class="suggests__item">
+          <p class="suggests__item-text">
+            لخّص لي خطة عمل لزيادة الإنتاجية اليومية
+          </p>
+          <div class="suggests__item-icon">
+            <i class="bx bx-compass"></i>
+          </div>
+        </div>
+        <div class="suggests__item">
+          <p class="suggests__item-text">
+            ساعدني في صياغة رسالة بريد إلكتروني رسمية
+          </p>
+          <div class="suggests__item-icon">
+            <i class="bx bx-edit-alt"></i>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="chats"></section>
+
+    <section class="prompt">
+      <form action="#" class="prompt__form" novalidate>
+        <div class="prompt__input-wrapper">
+          <input
+            type="text"
+            placeholder="اكتب رسالتك هنا... (أو ابدأ بـ 'ارسم' لصناعة صورة)"
+            class="prompt__form-input"
+            required
+          />
+          <button type="submit" class="prompt__form-button" id="sendButton" title="إرسال">
+            <i class="bx bx-send"></i>
+          </button>
+          <button type="button" class="prompt__form-button" id="deleteButton" title="مسح المحادثة">
+            <i class="bx bx-trash"></i>
+          </button>
+        </div>
+      </form>
+      <p class="prompt__disclaim" style="line-height: 1.5; font-size: 0.78rem;">
+        قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا، لذا يُرجى التحقق من المعلومات المهمة.<br />
+        من صنع وإنتاج <strong dir="ltr" style="color: #60a5fa;">Anes.Zedira</strong>
+      </p>
+    </section>
+
+    <script type="module" src="script.js"></script>
+  </body>
+</html>
