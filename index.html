@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=12" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=14" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -80,7 +80,7 @@
       <main class="main-area">
         <header class="topbar">
           <button type="button" class="icon-btn mobile-menu-btn" id="openSidebarMobile" title="القائمة"><i class="bx bx-menu"></i></button>
-          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision, Video &amp; Studio</div>
+          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision &amp; Studio</div>
         </header>
 
         <section class="welcome-screen" id="welcomeScreen">
@@ -110,7 +110,7 @@
             <input
               type="text"
               id="promptInput"
-              placeholder="اسأل، ارفع صورة/فيديو (+), أو فعّل الرسم/الفيديو..."
+              placeholder="اسأل، ارفع صورة/فيديو (+), أو فعّل أيقونة الرسم..."
               autocomplete="off"
             />
 
@@ -118,9 +118,15 @@
               <i class="bx bx-image-add"></i>
             </button>
 
-            <button type="button" class="prompt-action-btn img-toggle-btn" id="toggleVideoModeBtn" title="تفعيل / إلغاء وضع صناعة الفيديو">
-              <i class="bx bx-video-plus"></i>
-            </button>
+            <!-- زر الفيديو مع البطاقة العائمة الصغيرة فوقه -->
+            <div style="position: relative; display: flex; align-items: center;">
+              <div id="videoTooltip" class="feature-tooltip hide">
+                🔒 ميزة صناعة الفيديو تتطلب <strong>تصريح مطوّر (Pro)</strong>
+              </div>
+              <button type="button" class="prompt-action-btn img-toggle-btn" id="toggleVideoModeBtn" title="صناعة فيديو (Pro)">
+                <i class="bx bx-video-plus"></i>
+              </button>
+            </div>
 
             <button type="submit" class="prompt-send-btn" id="sendBtn" title="إرسال">
               <i class="bx bx-up-arrow-alt"></i>
