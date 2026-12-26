@@ -2,305 +2,217 @@ const ENCODED_API_KEY = "QVEuQWI4Uk42S0ZzZnJyVDA2TjdhY3hXSTdhbEdrazR0RTRIQ0Ffc09
 const d = ".";
 const API_BASE_URL = "https://generativelanguage" + d + "googleapis" + d + "com/v1beta/models";
 const MODEL_NAME = "gemini-2.5-flash";
-const API_REQUEST_URL = API_BASE_URL + "/" + MODEL_NAME + ":generateContent?key=" + atob(ENCODED_API_KEY);
+const API_URL = API_BASE_URL + "/" + MODEL_NAME + ":generateContent?key=" + atob(ENCODED_API_KEY);
 
-const messageForm = document.querySelector(".prompt__form");
-const chatHistoryContainer = document.querySelector(".chats");
-const suggestionItems = document.querySelectorAll(".suggests__item");
-const themeToggleButton = document.getElementById("themeToggler");
-const clearChatButton = document.getElementById("deleteButton");
+let chats = JSON.parse(localStorage.getItem("lai_3_chats")) || [
+  { id: 1, title: "محادثة 1 (فارغة)", messages: [] },
+  { id: 2, title: "محادثة 2 (فارغة)", messages: [] },
+  { id: 3, title: "محادثة 3 (فارغة)", messages: [] }
+];
+let activeChatId = chats[0].id;
+let currentMode = "chat";
+let isBusy = false;
 
-let currentUserMessage = null;
-let isGeneratingResponse = false;
+const chatSlotsEl = document.getElementById("chatSlots");
+const welcomeScreen = document.getElementById("welcomeScreen");
+const chatMessagesEl = document.getElementById("chatMessages");
+const promptForm = document.getElementById("promptForm");
+const promptInput = document.getElementById("promptInput");
+const modeChatBtn = document.getElementById("modeChatBtn");
+const modeImageBtn = document.getElementById("modeImageBtn");
 
-const USER_AVATAR_HTML = '<div class="message__avatar" style="background:#2563eb; color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px;"><i class="bx bx-user"></i></div>';
-const BOT_AVATAR_HTML = '<img class="message__avatar" src="assets/logo.png" alt="L.ai avatar">';
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.innerText = str;
-  return div.innerHTML;
+function saveChats() {
+  localStorage.setItem("lai_3_chats", JSON.stringify(chats));
 }
 
-function parseMarkdown(text) {
-  return typeof marked !== "undefined" ? marked.parse(text) : escapeHtml(text);
+function getActiveChat() {
+  return chats.find(c => c.id === activeChatId) || chats[0];
 }
 
-function createChatMessageElement(htmlContent, ...cssClasses) {
-  const messageElement = document.createElement("div");
-  messageElement.classList.add("message", ...cssClasses);
-  messageElement.innerHTML = htmlContent;
-  return messageElement;
-}
-
-function addCopyButtonToCodeBlocks() {
-  const codeBlocks = document.querySelectorAll("pre");
-  codeBlocks.forEach((block) => {
-    if (block.querySelector(".code__copy-btn")) return;
-    const codeElement = block.querySelector("code");
-    if (!codeElement) return;
-    let language = [...codeElement.classList].find((cls) => cls.startsWith("language-"))?.replace("language-", "") || "Text";
-
-    const languageLabel = document.createElement("div");
-    languageLabel.innerText = language.charAt(0).toUpperCase() + language.slice(1);
-    languageLabel.classList.add("code__language-label");
-    block.appendChild(languageLabel);
-
-    const copyButton = document.createElement("button");
-    copyButton.innerHTML = '<i class="bx bx-copy"></i>';
-    copyButton.classList.add("code__copy-btn");
-    block.appendChild(copyButton);
-
-    copyButton.addEventListener("click", () => {
-      navigator.clipboard.writeText(codeElement.innerText).then(() => {
-        copyButton.innerHTML = '<i class="bx bx-check"></i>';
-        setTimeout(() => (copyButton.innerHTML = '<i class="bx bx-copy"></i>'), 2000);
-      });
-    });
+function renderSidebar() {
+  chatSlotsEl.innerHTML = "";
+  chats.forEach(chat => {
+    const div = document.createElement("div");
+    div.className = "chat-slot" + (chat.id === activeChatId ? " active" : "");
+    div.innerHTML = `<span class="chat-slot__title">💬 ${chat.title}</span><button class="chat-slot__del" title="مسح المحادثة">✕</button>`;
+    div.querySelector(".chat-slot__title").onclick = () => {
+      activeChatId = chat.id;
+      renderSidebar();
+      renderMessages();
+    };
+    div.querySelector(".chat-slot__del").onclick = (e) => {
+      e.stopPropagation();
+      if (confirm("مسح هذه المحادثة؟")) {
+        chat.messages = [];
+        chat.title = `محادثة ${chat.id} (فارغة)`;
+        saveChats();
+        renderSidebar();
+        renderMessages();
+      }
+    };
+    chatSlotsEl.appendChild(div);
   });
 }
 
-function showTypingEffect(rawText, htmlText, messageElement, incomingMessageElement, skipEffect = false) {
-  const copyIconElement = incomingMessageElement.querySelector(".message__icon");
-  if (copyIconElement) copyIconElement.classList.add("hide");
+function parseText(txt) {
+  return typeof marked !== "undefined" ? marked.parse(txt) : txt;
+}
 
-  if (skipEffect) {
-    messageElement.innerHTML = htmlText;
-    if (typeof hljs !== "undefined") hljs.highlightAll();
-    addCopyButtonToCodeBlocks();
-    if (copyIconElement) copyIconElement.classList.remove("hide");
-    isGeneratingResponse = false;
+function renderMessages() {
+  const chat = getActiveChat();
+  if (chat.messages.length === 0) {
+    welcomeScreen.classList.remove("hide");
+    chatMessagesEl.classList.add("hide");
+    chatMessagesEl.innerHTML = "";
     return;
   }
+  welcomeScreen.classList.add("hide");
+  chatMessagesEl.classList.remove("hide");
+  chatMessagesEl.innerHTML = "";
 
-  const wordsArray = rawText.split(" ");
-  let wordIndex = 0;
+  chat.messages.forEach(m => {
+    const msgDiv = document.createElement("div");
+    msgDiv.className = "msg " + (m.role === "user" ? "msg--user" : "msg--bot");
+    const avatar = m.role === "user"
+      ? `<div class="msg__avatar">A</div>`
+      : `<img src="assets/logo.png" class="msg__avatar" alt="L.ai" />`;
 
-  const typingInterval = setInterval(() => {
-    messageElement.innerText += (wordIndex === 0 ? "" : " ") + wordsArray[wordIndex++];
-    if (wordIndex >= wordsArray.length) {
-      clearInterval(typingInterval);
-      isGeneratingResponse = false;
-      messageElement.innerHTML = htmlText;
-      if (typeof hljs !== "undefined") hljs.highlightAll();
-      addCopyButtonToCodeBlocks();
-      if (copyIconElement) copyIconElement.classList.remove("hide");
-    }
-  }, 12);
-}
+    let bodyHtml = m.imageUrl
+      ? `<img src="${m.imageUrl}" style="max-width:100%; border-radius:12px; display:block; margin-bottom:8px;" /><a href="${m.imageUrl}" target="_blank" download="L-ai.jpg" style="color:#60a5fa; font-size:0.85rem;">⬇️ تحميل الصورة</a>`
+      : parseText(m.text);
 
-function loadSavedChatHistory() {
-  const savedConversations = JSON.parse(localStorage.getItem("saved-api-chats")) || [];
-  const isLightTheme = localStorage.getItem("themeColor") === "light_mode";
-
-  document.body.classList.toggle("light_mode", isLightTheme);
-  if (themeToggleButton) {
-    themeToggleButton.innerHTML = isLightTheme ? '<i class="bx bx-moon"></i>' : '<i class="bx bx-sun"></i>';
-  }
-
-  chatHistoryContainer.innerHTML = "";
-
-  savedConversations.forEach((conversation) => {
-    const userMessageHtml = '<div class="message__content">' + USER_AVATAR_HTML + '<p class="message__text">' + escapeHtml(conversation.userMessage) + '</p></div>';
-    chatHistoryContainer.appendChild(createChatMessageElement(userMessageHtml, "message--outgoing"));
-
-    if (conversation.imageUrl) {
-      const imgHtml = '<div class="message__content">' + BOT_AVATAR_HTML + '<div class="message__text"><img src="' + conversation.imageUrl + '" alt="Generated Image" style="max-width:100%; border-radius:10px; margin-bottom:8px; display:block;" /><a href="' + conversation.imageUrl + '" target="_blank" download="L-ai-image.jpg" style="color:#60a5fa; text-decoration:underline; font-size:14px;">⬇️ فتح / تحميل الصورة</a></div></div>';
-      chatHistoryContainer.appendChild(createChatMessageElement(imgHtml, "message--incoming"));
-      return;
-    }
-
-    const parts = conversation.apiResponse?.candidates?.[0]?.content?.parts || [];
-    const replyPart = parts.find(p => !p.thought && p.text) || parts[parts.length - 1];
-    const responseText = replyPart?.text || "";
-    const parsedApiResponse = parseMarkdown(responseText);
-
-    const responseHtml = '<div class="message__content">' + BOT_AVATAR_HTML + '<p class="message__text"></p></div><span onClick="copyMessageToClipboard(this)" class="message__icon hide"><i class="bx bx-copy-alt"></i></span>';
-
-    const incomingMessageElement = createChatMessageElement(responseHtml, "message--incoming");
-    chatHistoryContainer.appendChild(incomingMessageElement);
-    const messageTextElement = incomingMessageElement.querySelector(".message__text");
-    showTypingEffect(responseText, parsedApiResponse, messageTextElement, incomingMessageElement, true);
+    msgDiv.innerHTML = `${avatar}<div class="msg__bubble">${bodyHtml}</div>`;
+    chatMessagesEl.appendChild(msgDiv);
   });
 
-  document.body.classList.toggle("hide-header", savedConversations.length > 0);
+  if (typeof hljs !== "undefined") hljs.highlightAll();
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+function setMode(mode) {
+  currentMode = mode;
+  modeChatBtn.classList.toggle("active", mode === "chat");
+  modeImageBtn.classList.toggle("active", mode === "image");
+  promptInput.placeholder = mode === "image"
+    ? "اكتب وصف الصورة التي تريد رسمها..."
+    : "اكتب رسالتك هنا، أو ابدأ بـ 'ارسم' لصناعة صورة...";
 }
 
+modeChatBtn.onclick = () => setMode("chat");
+modeImageBtn.onclick = () => setMode("image");
+document.getElementById("quickImgBtn").onclick = () => setMode(currentMode === "chat" ? "image" : "chat");
+document.getElementById("imageModeShortcut").onclick = () => { setMode("image"); promptInput.focus(); };
 
-function isImageRequest(text) {
-  const clean = text.trim().toLowerCase();
-  return clean.startsWith("/img") || clean.startsWith("ارسم") || clean.startsWith("صمم صورة") || clean.startsWith("توليد صورة");
-}
-
-async function handleImageGeneration(incomingMessageElement) {
-  const messageTextElement = incomingMessageElement.querySelector(".message__text");
-  try {
-    const cleanPrompt = currentUserMessage.replace(/^(\/img|ارسم|صمم صورة|توليد صورة)\s*/i, "").trim();
-    
-    const transRes = await fetch(API_REQUEST_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{
-          role: "user",
-          parts: [{ text: "Translate to a short English image prompt only (no extra text): " + cleanPrompt }]
-        }]
-      })
-    });
-    const transData = await transRes.json();
-    const engPrompt = transData?.candidates?.[0]?.content?.parts?.find(p => !p.thought && p.text)?.text?.trim() || cleanPrompt;
-
-    const seed = Math.floor(Math.random() * 1000000);
-    const dot = ".";
-    const imageUrl = "https://image" + dot + "pollinations" + dot + "ai/prompt/" + encodeURIComponent(engPrompt) + "?width=640&height=640&model=turbo&nologo=true&seed=" + seed;
-
-    const img = new Image();
-    img.src = imageUrl;
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = () => reject(new Error("فشل توليد الصورة، حاول مرة أخرى بعد قليل."));
-    });
-
-    messageTextElement.innerHTML = '<img src="' + imageUrl + '" alt="Generated Image" style="max-width:100%; border-radius:10px; margin-bottom:8px; display:block;" /><a href="' + imageUrl + '" target="_blank" download="L-ai-image.jpg" style="color:#60a5fa; text-decoration:underline; font-size:14px;">⬇️ فتح / تحميل الصورة</a>';
-
-    let savedConversations = JSON.parse(localStorage.getItem("saved-api-chats")) || [];
-    savedConversations.push({ userMessage: currentUserMessage, imageUrl: imageUrl });
-    localStorage.setItem("saved-api-chats", JSON.stringify(savedConversations));
-  } catch (error) {
-    messageTextElement.innerText = error.message;
-    messageTextElement.closest(".message").classList.add("message--error");
-  } finally {
-    isGeneratingResponse = false;
-    incomingMessageElement.classList.remove("message--loading");
+document.getElementById("newChatBtn").onclick = () => {
+  const emptySlot = chats.find(c => c.messages.length === 0);
+  if (emptySlot) {
+    activeChatId = emptySlot.id;
+  } else {
+    alert("لديك 3 محادثات ممتلئة! احذف إحداها بالضغط على (✕) لبدء محادثة جديدة.");
   }
-}
-
-async function requestApiResponse(incomingMessageElement) {
-  if (isImageRequest(currentUserMessage)) {
-    return handleImageGeneration(incomingMessageElement);
-  }
-
-  const messageTextElement = incomingMessageElement.querySelector(".message__text");
-
-  try {
-    let savedConversations = JSON.parse(localStorage.getItem("saved-api-chats")) || [];
-    const fullContents = [];
-
-    fullContents.push({
-      role: "user",
-      parts: [{ text: "تعليمات: أنت L.ai مساعد ذكي من صنع وإنتاج Anes.Zedira. أجب بالعربية بذكاء وسرعة واستخدم الإيموجيات التعبيرية المناسبة 🌟 والرموز العلمية والرياضية والكيميائية (مثل π، Δ، ∑، ∞، √، ≈، →، H₂O، E=mc²) مع تنسيق Markdown منظم." }]
-    });
-    fullContents.push({
-      role: "model",
-      parts: [{ text: "أهلاً بك! أنا L.ai من إنتاج Anes.Zedira، وجاهز لمساعدتك بكل ذكاء 🚀." }]
-    });
-
-    savedConversations.slice(-6).forEach((conv) => {
-      if (!conv.imageUrl && conv.apiResponse) {
-        fullContents.push({ role: "user", parts: [{ text: conv.userMessage }] });
-        const parts = conv.apiResponse?.candidates?.[0]?.content?.parts || [];
-        const replyPart = parts.find(p => !p.thought && p.text) || parts[parts.length - 1];
-        if (replyPart?.text) {
-          fullContents.push({ role: "model", parts: [{ text: replyPart.text }] });
-        }
-      }
-    });
-    fullContents.push({ role: "user", parts: [{ text: currentUserMessage }] });
-
-    const response = await fetch(API_REQUEST_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: fullContents,
-        generationConfig: { maxOutputTokens: 8192, temperature: 0.7 }
-      }),
-    });
-
-    const responseData = await response.json();
-    if (!response.ok) throw new Error(responseData.error?.message || "خطأ في الاتصال بالخادم");
-
-    const parts = responseData?.candidates?.[0]?.content?.parts || [];
-    const replyPart = parts.find(p => !p.thought && p.text) || parts[parts.length - 1];
-    const responseText = replyPart?.text;
-    if (!responseText) throw new Error("لم يصل رد من النموذج.");
-
-    const parsedApiResponse = parseMarkdown(responseText);
-    showTypingEffect(responseText, parsedApiResponse, messageTextElement, incomingMessageElement);
-
-    savedConversations.push({ userMessage: currentUserMessage, apiResponse: responseData });
-    localStorage.setItem("saved-api-chats", JSON.stringify(savedConversations));
-  } catch (error) {
-    isGeneratingResponse = false;
-    messageTextElement.innerText = error.message;
-    messageTextElement.closest(".message").classList.add("message--error");
-  } finally {
-    incomingMessageElement.classList.remove("message--loading");
-  }
-}
-
-function displayLoadingAnimation() {
-  const loadingHtml = '<div class="message__content">' + BOT_AVATAR_HTML + '<p class="message__text"></p><div class="message__loading-indicator"><div class="message__loading-bar"></div><div class="message__loading-bar"></div><div class="message__loading-bar"></div></div></div><span onClick="copyMessageToClipboard(this)" class="message__icon hide"><i class="bx bx-copy-alt"></i></span>';
-
-  const loadingMessageElement = createChatMessageElement(loadingHtml, "message--incoming", "message--loading");
-  chatHistoryContainer.appendChild(loadingMessageElement);
-  requestApiResponse(loadingMessageElement);
-}
-
-window.copyMessageToClipboard = (copyButton) => {
-  const messageContent = copyButton.parentElement.querySelector(".message__text").innerText;
-  navigator.clipboard.writeText(messageContent);
-  copyButton.innerHTML = '<i class="bx bx-check"></i>';
-  setTimeout(() => (copyButton.innerHTML = '<i class="bx bx-copy-alt"></i>'), 1000);
+  renderSidebar();
+  renderMessages();
 };
 
-function handleOutgoingMessage() {
-  const inputField = messageForm.querySelector(".prompt__form-input");
-  currentUserMessage = inputField.value.trim() || currentUserMessage;
-  if (!currentUserMessage || isGeneratingResponse) return;
+document.getElementById("themeToggler").onclick = () => {
+  document.body.classList.toggle("light_mode");
+};
 
-  isGeneratingResponse = true;
+document.getElementById("openSidebarMobile").onclick = () => {
+  document.getElementById("sidebar").classList.toggle("open");
+};
 
-  const outgoingMessageHtml = '<div class="message__content">' + USER_AVATAR_HTML + '<p class="message__text"></p></div>';
-  const outgoingMessageElement = createChatMessageElement(outgoingMessageHtml, "message--outgoing");
-  outgoingMessageElement.querySelector(".message__text").innerText = currentUserMessage;
-  chatHistoryContainer.appendChild(outgoingMessageElement);
+document.getElementById("toggleSidebar").onclick = () => {
+  document.getElementById("sidebar").classList.remove("open");
+};
 
-  messageForm.reset();
-  document.body.classList.add("hide-header");
-  setTimeout(displayLoadingAnimation, 200);
-}
+async function handleSend(text) {
+  if (!text || isBusy) return;
+  isBusy = true;
+  const chat = getActiveChat();
 
-if (themeToggleButton) {
-  themeToggleButton.addEventListener("click", () => {
-    const isLightTheme = document.body.classList.toggle("light_mode");
-    localStorage.setItem("themeColor", isLightTheme ? "light_mode" : "dark_mode");
-    themeToggleButton.querySelector("i").className = isLightTheme ? "bx bx-moon" : "bx bx-sun";
-  });
-}
+  if (chat.messages.length === 0) {
+    chat.title = text.slice(0, 22);
+  }
 
-if (clearChatButton) {
-  clearChatButton.addEventListener("click", () => {
-    if (confirm("هل أنت متأكد من حذف سجل المحادثة بالكامل؟")) {
-      localStorage.removeItem("saved-api-chats");
-      loadSavedChatHistory();
-      currentUserMessage = null;
-      isGeneratingResponse = false;
+  chat.messages.push({ role: "user", text: text });
+  saveChats();
+  renderSidebar();
+  renderMessages();
+
+  // مؤشر تحميل سريع
+  const loadingDiv = document.createElement("div");
+  loadingDiv.className = "msg msg--bot";
+  loadingDiv.innerHTML = `<img src="assets/logo.png" class="msg__avatar" /><div class="msg__bubble">⚡ جاري المعالجة...</div>`;
+  chatMessagesEl.appendChild(loadingDiv);
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+  const isImg = currentMode === "image" || text.trim().startsWith("ارسم") || text.trim().startsWith("/img");
+
+  try {
+    if (isImg) {
+      const cleanDesc = text.replace(/^(\/img|ارسم)\s*/i, "").trim();
+      const trRes = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: "Translate to short English image prompt only: " + cleanDesc }] }],
+          generationConfig: { thinkingConfig: { thinkingBudget: 0 } }
+        })
+      });
+      const trData = await trRes.json();
+      const eng = trData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || cleanDesc;
+      const seed = Math.floor(Math.random() * 999999);
+      const imgUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(eng) + "?width=512&height=512&model=turbo&nologo=true&seed=" + seed;
+
+      await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = res;
+        im.onerror = () => rej(new Error("تعذر توليد الصورة الآن، حاول مجددًا."));
+        im.src = imgUrl;
+      });
+
+      chat.messages.push({ role: "model", text: cleanDesc, imageUrl: imgUrl });
+    } else {
+      const history = [
+        { role: "user", parts: [{ text: "أنت L.ai من إنتاج Anes.Zedira. أجب بالعربية بسرعة وذكاء واستخدم الإيموجيات 🌟 والرموز العلمية (π, Δ, ∑, ∞, H₂O)." }] },
+        { role: "model", parts: [{ text: "أهلاً بك! أنا L.ai وجاهز لمساعدتك فورًا 🚀." }] }
+      ];
+      chat.messages.slice(-6).forEach(m => {
+        if (!m.imageUrl) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] });
+      });
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: history,
+          generationConfig: {
+            maxOutputTokens: 2048,
+            temperature: 0.7,
+            thinkingConfig: { thinkingBudget: 0 }
+          }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "خطأ في الاتصال");
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد.";
+      chat.messages.push({ role: "model", text: reply });
     }
-  });
+  } catch (err) {
+    chat.messages.push({ role: "model", text: "❌ خطأ: " + err.message });
+  } finally {
+    isBusy = false;
+    saveChats();
+    renderMessages();
+  }
 }
 
-suggestionItems.forEach((suggestion) => {
-  suggestion.addEventListener("click", () => {
-    currentUserMessage = suggestion.querySelector(".suggests__item-text").innerText;
-    handleOutgoingMessage();
-  });
-});
+promptForm.onsubmit = (e) => {
+  e.preventDefault();
+  const val = promptInput.value.trim();
+  promptInput.value = "";
+  handleSend(val);
+};
 
-if (messageForm) {
-  messageForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    handleOutgoingMessage();
-  });
-}
-
-loadSavedChatHistory();
+renderSidebar();
+renderMessages();
