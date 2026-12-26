@@ -1,7 +1,7 @@
 const ENCODED_API_KEY = "QVEuQWI4Uk42S0ZzZnJyVDA2TjdhY3hXSTdhbEdrazR0RTRIQ0Ffc09ELU9zYll0d21YS3c=";
 const d = ".";
 const API_BASE_URL = "https://generativelanguage" + d + "googleapis" + d + "com/v1beta/models";
-const MODEL_NAME = "gemini-helium";
+const MODEL_NAME = "gemini-2.5-flash";
 const API_REQUEST_URL = API_BASE_URL + "/" + MODEL_NAME + ":generateContent?key=" + atob(ENCODED_API_KEY);
 
 const messageForm = document.querySelector(".prompt__form");
@@ -86,7 +86,7 @@ function showTypingEffect(rawText, htmlText, messageElement, incomingMessageElem
       addCopyButtonToCodeBlocks();
       if (copyIconElement) copyIconElement.classList.remove("hide");
     }
-  }, 15);
+  }, 12);
 }
 
 function loadSavedChatHistory() {
@@ -125,6 +125,8 @@ function loadSavedChatHistory() {
 
   document.body.classList.toggle("hide-header", savedConversations.length > 0);
 }
+
+
 function isImageRequest(text) {
   const clean = text.trim().toLowerCase();
   return clean.startsWith("/img") || clean.startsWith("ارسم") || clean.startsWith("صمم صورة") || clean.startsWith("توليد صورة");
@@ -150,7 +152,7 @@ async function handleImageGeneration(incomingMessageElement) {
 
     const seed = Math.floor(Math.random() * 1000000);
     const dot = ".";
-    const imageUrl = "https://image" + dot + "pollinations" + dot + "ai/prompt/" + encodeURIComponent(engPrompt) + "?width=640&height=640&model=flux&nologo=true&seed=" + seed;
+    const imageUrl = "https://image" + dot + "pollinations" + dot + "ai/prompt/" + encodeURIComponent(engPrompt) + "?width=640&height=640&model=turbo&nologo=true&seed=" + seed;
 
     const img = new Image();
     img.src = imageUrl;
@@ -186,14 +188,14 @@ async function requestApiResponse(incomingMessageElement) {
 
     fullContents.push({
       role: "user",
-      parts: [{ text: "تعليمات: أنت L.ai مساعد ذكي من صنع Anes.Zedira. أجب بالعربية بذكاء وسرعة واستخدم الإيموجيات والرموز العلمية المناسبة." }]
+      parts: [{ text: "تعليمات: أنت L.ai مساعد ذكي من صنع وإنتاج Anes.Zedira. أجب بالعربية بذكاء وسرعة واستخدم الإيموجيات التعبيرية المناسبة 🌟 والرموز العلمية والرياضية والكيميائية (مثل π، Δ، ∑، ∞، √، ≈، →، H₂O، E=mc²) مع تنسيق Markdown منظم." }]
     });
     fullContents.push({
       role: "model",
-      parts: [{ text: "أهلاً بك! أنا L.ai وجاهز لمساعدتك بكل ذكاء 🚀." }]
+      parts: [{ text: "أهلاً بك! أنا L.ai من إنتاج Anes.Zedira، وجاهز لمساعدتك بكل ذكاء 🚀." }]
     });
 
-    savedConversations.forEach((conv) => {
+    savedConversations.slice(-6).forEach((conv) => {
       if (!conv.imageUrl && conv.apiResponse) {
         fullContents.push({ role: "user", parts: [{ text: conv.userMessage }] });
         const parts = conv.apiResponse?.candidates?.[0]?.content?.parts || [];
