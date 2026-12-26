@@ -3,37 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="L.ai - مساعد الذكاء الاصطناعي الذكي من صنع وإنتاج Anes.Zedira"
-    />
-    <meta name="robots" content="noindex, nofollow" />
-    <link rel="stylesheet" href="style.css" />
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/logo.png?v=2" />
-    <link rel="apple-touch-icon" href="assets/logo.png?v=2" />
     <title>L.ai</title>
+    <link rel="icon" type="image/png" href="assets/logo.png?v=3" />
+    <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
         const d = ".";
         const libs = [
-          {
-            tag: "link",
-            rel: "stylesheet",
-            href: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css",
-          },
-          {
-            tag: "link",
-            rel: "stylesheet",
-            href: "https://unpkg" + d + "com/boxicons@2.1.4/css/boxicons.min.css",
-          },
-          {
-            tag: "script",
-            src: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/highlight.min.js",
-          },
-          {
-            tag: "script",
-            src: "https://cdn" + d + "jsdelivr" + d + "net/npm/marked/marked.min.js",
-          },
+          { tag: "link", rel: "stylesheet", href: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" },
+          { tag: "link", rel: "stylesheet", href: "https://unpkg" + d + "com/boxicons@2.1.4/css/boxicons.min.css" },
+          { tag: "script", src: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/highlight.min.js" },
+          { tag: "script", src: "https://cdn" + d + "jsdelivr" + d + "net/npm/marked/marked.min.js" }
         ];
         libs.forEach((item) => {
           const el = document.createElement(item.tag);
@@ -46,88 +26,89 @@
     </script>
   </head>
   <body>
-    <nav class="navbar">
-      <h3 class="navbar__logo" dir="ltr">L.ai</h3>
-      <button class="navbar__button" id="themeToggler" title="تغيير المظهر">
-        <i class="bx bx-sun"></i>
-      </button>
-    </nav>
-
-    <header class="header">
-      <div class="header__title">
-        <h1>أهلًا بك في <span dir="ltr">L.ai</span>!</h1>
-        <h2>كيف يمكنني مساعدتك اليوم؟</h2>
-      </div>
-      <div class="suggests">
-        <div class="suggests__item">
-          <p class="suggests__item-text">
-            اكتب لي كود بايثون احترافي لتحليل البيانات
-          </p>
-          <div class="suggests__item-icon">
-            <i class="bx bx-code-alt"></i>
+    <div class="app-layout">
+      <!-- القائمة الجانبية اليمنى المطابقة للصورة -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar__top">
+          <div class="sidebar__header">
+            <div class="brand" dir="ltr">
+              <img src="assets/logo.png" alt="L.ai" class="brand__logo" />
+              <span>L.ai</span>
+            </div>
+            <button class="icon-btn" id="toggleSidebar" title="إغلاق القائمة"><i class="bx bx-dock-right"></i></button>
           </div>
+          <button class="new-chat-btn" id="newChatBtn">
+            <i class="bx bx-edit"></i>
+            <span>محادثة جديدة</span>
+          </button>
+          <div class="sidebar__section-title">المحادثات المحفوظة (3 كحد أقصى)</div>
+          <div class="chat-slots" id="chatSlots"></div>
         </div>
-        <div class="suggests__item">
-          <p class="suggests__item-text">
-            ارسم رائد فضاء يجلس على سطح القمر ويشرب القهوة
-          </p>
-          <div class="suggests__item-icon">
+
+        <div class="sidebar__bottom">
+          <div class="sidebar__item" id="imageModeShortcut">
             <i class="bx bx-image-alt"></i>
+            <span>استوديو الصور (مجانًا)</span>
+          </div>
+          <div class="sidebar__item" id="themeToggler">
+            <i class="bx bx-sun"></i>
+            <span>تبديل المظهر</span>
+          </div>
+          <div class="sidebar__user">
+            <div class="user-badge">A</div>
+            <div class="user-info" dir="ltr">
+              <span class="user-name">Anes.Zedira</span>
+              <span class="user-role">Creator & Producer</span>
+            </div>
           </div>
         </div>
-        <div class="suggests__item">
-          <p class="suggests__item-text">
-            لخّص لي خطة عمل لزيادة الإنتاجية اليومية
-          </p>
-          <div class="suggests__item-icon">
-            <i class="bx bx-compass"></i>
-          </div>
-        </div>
-        <div class="suggests__item">
-          <p class="suggests__item-text">
-            ساعدني في صياغة رسالة بريد إلكتروني رسمية
-          </p>
-          <div class="suggests__item-icon">
-            <i class="bx bx-edit-alt"></i>
-          </div>
-        </div>
-      </div>
-    </header>
+      </aside>
 
-    <section class="chats"></section>
+      <!-- منطقة العمل الرئيسية -->
+      <main class="main-area">
+        <header class="topbar">
+          <button class="icon-btn mobile-menu-btn" id="openSidebarMobile"><i class="bx bx-menu"></i></button>
+          <div class="model-pill" dir="ltr">L.ai ⚡ Fast Engine</div>
+        </header>
 
-    <section class="prompt">
-      <form action="#" class="prompt__form" novalidate>
-        <div class="prompt__input-wrapper">
-          <input
-            type="text"
-            placeholder="اكتب رسالتك هنا... (أو ابدأ بـ 'ارسم' لصناعة صورة)"
-            class="prompt__form-input"
-            required
-          />
-          <button
-            type="submit"
-            class="prompt__form-button"
-            id="sendButton"
-            title="إرسال"
-          >
-            <i class="bx bx-send"></i>
-          </button>
-          <button
-            type="button"
-            class="prompt__form-button"
-            id="deleteButton"
-            title="مسح المحادثة"
-          >
-            <i class="bx bx-trash"></i>
-          </button>
-        </div>
-      </form>
-      <p class="prompt__disclaim" style="line-height: 1.5; font-size: 0.78rem;">
-        قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا، لذا يُرجى التحقق من المعلومات المهمة.<br />
-        من صنع وإنتاج <strong dir="ltr" style="color: #60a5fa;">Anes.Zedira</strong>
-      </p>
-    </section>
+        <!-- شاشة الترحيب الوسطى المطابقة للصورة -->
+        <section class="welcome-screen" id="welcomeScreen">
+          <h1 class="welcome-title">من أين نبدأ؟</h1>
+        </section>
+
+        <!-- سجل الرسائل -->
+        <section class="chat-messages hide" id="chatMessages"></section>
+
+        <!-- شريط الكتابة السفلي الأنيق -->
+        <footer class="input-dock" id="inputDock">
+          <form class="prompt-box" id="promptForm">
+            <button type="button" class="prompt-action-btn" id="quickImgBtn" title="وضع رسم الصور">
+              <i class="bx bx-plus"></i>
+            </button>
+            <input
+              type="text"
+              id="promptInput"
+              placeholder="اكتب رسالتك هنا، أو ابدأ بـ 'ارسم' لصناعة صورة..."
+              autocomplete="off"
+              required
+            />
+            <button type="submit" class="prompt-send-btn" id="sendBtn" title="إرسال">
+              <i class="bx bx-up-arrow-alt"></i>
+            </button>
+          </form>
+
+          <!-- أزرار التبديل السريع أسفل مربع الكتابة كما في الصورة -->
+          <div class="mode-pills">
+            <button type="button" class="mode-pill active" data-mode="chat" id="modeChatBtn">💬 دردشة سريعة</button>
+            <button type="button" class="mode-pill" data-mode="image" id="modeImageBtn">🎨 رسم صورة</button>
+          </div>
+
+          <p class="footer-note">
+            قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا • من صنع وإنتاج <strong dir="ltr">Anes.Zedira</strong>
+          </p>
+        </footer>
+      </main>
+    </div>
 
     <script src="script.js"></script>
   </body>
