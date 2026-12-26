@@ -1,31 +1,3 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=6" />
-    <link rel="stylesheet" href="style.css" />
-    <script>
-      (function () {
-        const d = ".";
-        const libs = [
-          { tag: "link", rel: "stylesheet", href: "https://fonts" + d + "googleapis" + d + "com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap" },
-          { tag: "link", rel: "stylesheet", href: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" },
-          { tag: "link", rel: "stylesheet", href: "https://unpkg" + d + "com/boxicons@2.1.4/css/boxicons.min.css" },
-          { tag: "script", src: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/highlight.min.js" },
-          { tag: "script", src: "https://cdn" + d + "jsdelivr" + d + "net/npm/marked/marked.min.js" }
-        ];
-        libs.forEach((item) => {
-          const el = document.createElement(item.tag);
-          if (item.rel) el.rel = item.rel;
-          if (item.href) el.href = item.href;
-          if (item.src) el.src = item.src;
-          document.head.appendChild(el);
-        });
-      })();
-    </script>
-  </head>
   <body>
     <div class="app-layout">
       <aside class="sidebar" id="sidebar">
@@ -64,7 +36,7 @@
             <div class="user-badge">A</div>
             <div class="user-info hide-on-collapse" dir="ltr">
               <span class="user-name">Anes.Zedira</span>
-              <span class="user-role">Creator & Producer</span>
+              <span class="user-role">Creator &amp; Producer</span>
             </div>
           </div>
         </div>
@@ -73,7 +45,7 @@
       <main class="main-area">
         <header class="topbar">
           <button class="icon-btn mobile-menu-btn" id="openSidebarMobile"><i class="bx bx-menu"></i></button>
-          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision & Fast AI</div>
+          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision &amp; Fast AI</div>
         </header>
 
         <section class="welcome-screen" id="welcomeScreen">
@@ -88,7 +60,6 @@
         <section class="chat-messages hide" id="chatMessages"></section>
 
         <footer class="input-dock">
-          <!-- شريط معاينة الصورة المرفوعة من الجهاز -->
           <div id="imagePreviewBar" class="hide" style="width:100%; max-width:740px; margin-bottom:8px; display:flex; align-items:center; gap:10px; background:rgba(30,41,59,0.85); padding:8px 14px; border-radius:16px; border:1px solid rgba(96,165,250,0.3);">
             <img id="previewThumb" src="" alt="Preview" style="width:48px; height:48px; object-fit:cover; border-radius:8px;" />
             <span style="font-size:0.85rem; color:#93c5fd; flex:1;">🖼️ صورة جاهزة للإرسال والتحليل</span>
@@ -96,7 +67,6 @@
           </div>
 
           <form class="prompt-box" id="promptForm">
-            <!-- حقل اختيار صورة مخفي يفتحه زر + -->
             <input type="file" id="imageUploadInput" accept="image/*" class="hide" />
             <button type="button" class="prompt-action-btn" id="attachImgBtn" title="رفع صورة من الجهاز ليراها الذكاء الاصطناعي">
               <i class="bx bx-plus"></i>
