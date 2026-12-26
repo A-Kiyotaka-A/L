@@ -203,7 +203,9 @@ function renderMessages() {
   chat.messages.forEach(m => {
     const msgDiv = document.createElement("div");
     msgDiv.className = "msg " + (m.role === "user" ? "msg--user" : "msg--bot");
-    const avatar = m.role === "user" ? '<div class="msg__avatar">A</div>' : '<img src="assets/logo.png" class="msg__avatar" />';
+    const avatar = m.role === "user"
+      ? '<div class="msg__avatar"><i class="bx bxs-user"></i></div>'
+      : '<img src="assets/logo.png" class="msg__avatar" alt="L.ai" />';
 
     let bodyHtml = "";
     if (m.userImagePreview) bodyHtml += '<img src="' + m.userImagePreview + '" style="max-width:220px; border-radius:10px; display:block; margin-bottom:8px;" />';
