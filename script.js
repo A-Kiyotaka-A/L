@@ -8,16 +8,18 @@ let chats = JSON.parse(localStorage.getItem("lai_dynamic_chats")) || [{ id: Date
 if (!Array.isArray(chats) || chats.length === 0) chats = [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
 let activeChatId = chats[0].id;
 let isDrawMode = false;
-let isBusy = false;
+let thinkingChatId = null;
 let currentAbortController = null;
-let attachedMediaBase64 = null;
-let attachedMediaMime = null;
-let attachedMediaType = null;
+let lastImageCreatedAt = Number(localStorage.getItem("lai_last_img_ts")) || 0;
+
+let attachedFiles = []; // مصفوفة تدعم حتى 3 مرفقات
 let openDropdownId = null;
 let videoTooltipTimer = null;
+let toastTimer = null;
 
 const sidebarEl = document.getElementById("sidebar");
 const sidebarOverlay = document.getElementById("sidebarOverlay");
+const mainArea = document.getElementById("mainArea");
 const chatSlotsEl = document.getElementById("chatSlots");
 const chatCounterEl = document.getElementById("chatCounter");
 const welcomeScreen = document.getElementById("welcomeScreen");
@@ -40,9 +42,6 @@ const videoTooltip = document.getElementById("videoTooltip");
 const mediaUploadInput = document.getElementById("mediaUploadInput");
 const cameraCaptureInput = document.getElementById("cameraCaptureInput");
 const mediaPreviewBar = document.getElementById("mediaPreviewBar");
-const previewThumb = document.getElementById("previewThumb");
-const previewLabel = document.getElementById("previewLabel");
-const removeAttachedMedia = document.getElementById("removeAttachedMedia");
 
 if (localStorage.getItem("lai_theme") === "light") {
   document.body.classList.add("light_mode");
@@ -50,9 +49,81 @@ if (localStorage.getItem("lai_theme") === "light") {
   if (icon) icon.className = "bx bx-moon";
 }
 
-// إغلاق القوائم المنبثقة عند الضغط في أي مكان خارجها
+function showAppToast(msg, isError) {
+  const toast = document.getElementById("appToast");
+  if (!toast) return;
+  toast.className = "app-toast" + (isError ? " error-toast" : "");
+  toast.innerHTML = '<i class="bx ' + (isError ? 'bx-error-circle' : 'bx-info-circle') + '"></i><span>' + msg + '</span>';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.add("hide"), 2200);
+}
+
+function openCustomModal({ title, desc, showInput, defaultValue, isDanger, onConfirm }) {
+  const modal = document.getElementById("customModal");
+  const mTitle = document.getElementById("modalTitle");
+  const mDesc = document.getElementById("modalDesc");
+  const mInput = document.getElementById("modalInput");
+  const cancelBtn = document.getElementById("modalCancelBtn");
+  const confirmBtn = document.getElementById("modalConfirmBtn");
+
+  mTitle.innerText = title;
+  if (desc) { mDesc.innerText = desc; mDesc.classList.remove("hide"); } else { mDesc.classList.add("hide"); }
+  if (showInput) {
+    mInput.value = defaultValue || "";
+    mInput.classList.remove("hide");
+  } else {
+    mInput.classList.add("hide");
+  }
+
+  confirmBtn.className = "modal-btn " + (isDanger ? "danger" : "confirm");
+  modal.classList.remove("hide");
+  if (showInput) setTimeout(() => mInput.focus(), 50);
+
+  const close = () => modal.classList.add("hide");
+  cancelBtn.onclick = close;
+  modal.onclick = (e) => { if (e.target === modal) close(); };
+  confirmBtn.onclick = () => {
+    close();
+    onConfirm(showInput ? mInput.value.trim() : true);
+  };
+}
+
+function collapseSidebarOutside() {
+  if (window.innerWidth <= 820) {
+    sidebarEl.classList.remove("open");
+    if (sidebarOverlay) sidebarOverlay.classList.add("hide");
+  } else if (!sidebarEl.classList.contains("collapsed")) {
+    sidebarEl.classList.add("collapsed");
+  }
+}
+
+if (sidebarOverlay) sidebarOverlay.onclick = collapseSidebarOutside;
+if (mainArea) {
+  mainArea.addEventListener("click", (e) => {
+    if (!e.target.closest("#openSidebarMobile") && !e.target.closest("#sidebar")) {
+      collapseSidebarOutside();
+    }
+  });
+}
+
+document.getElementById("openSidebarMobile").onclick = (e) => {
+  e.stopPropagation();
+  sidebarEl.classList.remove("collapsed");
+  sidebarEl.classList.add("open");
+  if (sidebarOverlay) sidebarOverlay.classList.remove("hide");
+};
+
+document.getElementById("toggleSidebar").onclick = (e) => {
+  e.stopPropagation();
+  if (window.innerWidth <= 820) {
+    collapseSidebarOutside();
+  } else {
+    sidebarEl.classList.toggle("collapsed");
+  }
+};
+
 document.addEventListener("click", (e) => {
-  if (openDropdownId !== null) {
+  if (openDropdownId !== null && !e.target.closest(".dots-menu-btn") && !e.target.closest(".slot-dropdown")) {
     openDropdownId = null;
     renderSidebar();
   }
@@ -63,33 +134,12 @@ document.addEventListener("click", (e) => {
   }
 });
 
-// التحكم في القائمة الجانبية والإغلاق عند الضغط خارجها
-function closeMobileSidebar() {
-  sidebarEl.classList.remove("open");
-  if (sidebarOverlay) sidebarOverlay.classList.add("hide");
-}
-if (sidebarOverlay) sidebarOverlay.onclick = closeMobileSidebar;
 
-document.getElementById("openSidebarMobile").onclick = () => {
-  sidebarEl.classList.add("open");
-  if (sidebarOverlay) sidebarOverlay.classList.remove("hide");
-};
-
-document.getElementById("toggleSidebar").onclick = () => {
-  if (window.innerWidth <= 820) {
-    closeMobileSidebar();
-  } else {
-    sidebarEl.classList.toggle("collapsed");
-  }
-};
-
-// فتح وإغلاق قائمة زر +
 plusMenuBtn.onclick = (e) => {
   e.stopPropagation();
   plusDropdown.classList.toggle("hide");
 };
 
-// تفعيل وإلغاء الشارة الزرقاء لإنشاء الصور
 function setDrawMode(enabled) {
   isDrawMode = enabled;
   imageModeChip.classList.toggle("hide", !enabled);
@@ -108,58 +158,73 @@ optCreateVideo.onclick = () => {
   plusDropdown.classList.add("hide");
   videoTooltip.classList.remove("hide");
   clearTimeout(videoTooltipTimer);
-  videoTooltipTimer = setTimeout(() => videoTooltip.classList.add("hide"), 3500);
+  videoTooltipTimer = setTimeout(() => videoTooltip.classList.add("hide"), 3000);
 };
 
-// رفع ملف أو التقاط صورة بالكاميرا
-function handleFileSelect(file) {
-  if (!file) return;
-  if (file.size > 15 * 1024 * 1024) {
-    alert("⚠️ حجم الملف كبير جدًا! يرجى اختيار ملف أقل من 15 ميجابايت.");
+function renderAttachmentPreviews() {
+  if (attachedFiles.length === 0) {
+    mediaPreviewBar.classList.add("hide");
+    mediaPreviewBar.innerHTML = "";
     return;
   }
-  const reader = new FileReader();
-  reader.onload = () => {
-    attachedMediaMime = file.type || "image/jpeg";
-    attachedMediaType = attachedMediaMime.startsWith("video/") ? "video" : "image";
-    attachedMediaBase64 = reader.result.split(",")[1];
-    if (attachedMediaType === "video") {
-      previewThumb.src = "assets/logo.png";
-      previewLabel.innerText = "🎬 فيديو جاهز للإرسال (" + file.name + ")";
-    } else {
-      previewThumb.src = reader.result;
-      previewLabel.innerText = "🖼️ صورة جاهزة للإرسال";
+  mediaPreviewBar.classList.remove("hide");
+  mediaPreviewBar.innerHTML = "";
+  attachedFiles.forEach((f, idx) => {
+    const card = document.createElement("div");
+    card.className = "preview-card";
+    const thumbHtml = f.type === "image"
+      ? '<img src="' + f.previewUrl + '" alt="preview" />'
+      : '<div class="preview-card-icon"><i class="bx bx-video"></i></div>';
+    card.innerHTML = thumbHtml +
+      '<span class="preview-card-name">' + f.name + '</span>' +
+      '<button type="button" class="preview-card-remove" title="إزالة"><i class="bx bx-x"></i></button>';
+    card.querySelector(".preview-card-remove").onclick = () => {
+      attachedFiles.splice(idx, 1);
+      renderAttachmentPreviews();
+    };
+    mediaPreviewBar.appendChild(card);
+  });
+}
+
+function handleFilesSelect(fileList) {
+  if (!fileList || fileList.length === 0) return;
+  for (let i = 0; i < fileList.length; i++) {
+    if (attachedFiles.length >= 3) {
+      showAppToast("الحد الأقصى هو 3 مرفقات في الرسالة الواحدة", true);
+      break;
     }
-    mediaPreviewBar.classList.remove("hide");
-    promptInput.focus();
-  };
-  reader.readAsDataURL(file);
-}
-
-optUploadMedia.onclick = () => {
-  plusDropdown.classList.add("hide");
-  mediaUploadInput.click();
-};
-mediaUploadInput.onchange = (e) => handleFileSelect(e.target.files[0]);
-
-if (optCameraCapture && cameraCaptureInput) {
-  optCameraCapture.onclick = () => {
-    plusDropdown.classList.add("hide");
-    cameraCaptureInput.click();
-  };
-  cameraCaptureInput.onchange = (e) => handleFileSelect(e.target.files[0]);
-}
-
-function clearAttachment() {
-  attachedMediaBase64 = null;
-  attachedMediaMime = null;
-  attachedMediaType = null;
+    const file = fileList[i];
+    if (file.size > 15 * 1024 * 1024) {
+      showAppToast("حجم الملف يتجاوز 15 ميجابايت: " + file.name, true);
+      continue;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const mime = file.type || "image/jpeg";
+      const type = mime.startsWith("video/") ? "video" : "image";
+      attachedFiles.push({
+        name: file.name || "ملف مرفق",
+        mime: mime,
+        type: type,
+        base64: reader.result.split(",")[1],
+        previewUrl: reader.result
+      });
+      renderAttachmentPreviews();
+      promptInput.focus();
+    };
+    reader.readAsDataURL(file);
+  }
   mediaUploadInput.value = "";
   if (cameraCaptureInput) cameraCaptureInput.value = "";
-  mediaPreviewBar.classList.add("hide");
 }
-removeAttachedMedia.onclick = clearAttachment;
 
+optUploadMedia.onclick = () => { plusDropdown.classList.add("hide"); mediaUploadInput.click(); };
+mediaUploadInput.onchange = (e) => handleFilesSelect(e.target.files);
+
+if (optCameraCapture && cameraCaptureInput) {
+  optCameraCapture.onclick = () => { plusDropdown.classList.add("hide"); cameraCaptureInput.click(); };
+  cameraCaptureInput.onchange = (e) => handleFilesSelect(e.target.files);
+}
 
 function saveChats() { localStorage.setItem("lai_dynamic_chats", JSON.stringify(chats)); }
 function getActiveChat() { return chats.find(c => c.id === activeChatId) || chats[0]; }
@@ -175,8 +240,7 @@ function cleanScientificText(txt) {
 function parseText(txt) {
   const cleaned = cleanScientificText(txt);
   if (typeof marked !== "undefined") {
-    const html = marked.parse(cleaned);
-    return html.replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
+    return marked.parse(cleaned).replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
   }
   return cleaned;
 }
@@ -200,6 +264,24 @@ function enhanceCodeBlocks() {
   });
 }
 
+async function forceDownloadImage(url, filename) {
+  try {
+    showAppToast("جاري تحميل الصورة إلى جهازك...");
+    const response = await fetch(url);
+    const blob = await response.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = filename || "L-ai-image.jpg";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+  } catch (e) {
+    showAppToast("تعذر التحميل المباشر، حاول الضغط مطولاً على الصورة لحفظها", true);
+  }
+}
+
 function renderSidebar() {
   chatCounterEl.innerText = "المحادثات (" + chats.length + "/3)";
   chatSlotsEl.innerHTML = "";
@@ -215,9 +297,10 @@ function renderSidebar() {
     div.onclick = () => {
       activeChatId = chat.id;
       openDropdownId = null;
+      syncSendButtonForActiveChat();
       renderSidebar();
       renderMessages();
-      if (window.innerWidth <= 820) closeMobileSidebar();
+      if (window.innerWidth <= 820) collapseSidebarOutside();
     };
 
     div.querySelector(".dots-menu-btn").onclick = (e) => {
@@ -230,26 +313,37 @@ function renderSidebar() {
       div.querySelector(".rename-opt").onclick = (e) => {
         e.stopPropagation();
         openDropdownId = null;
-        const n = prompt("أدخل الاسم الجديد للمحادثة:", chat.title);
-        if (n && n.trim()) { chat.title = n.trim(); saveChats(); }
         renderSidebar();
+        openCustomModal({
+          title: "إعادة تسمية المحادثة",
+          showInput: true,
+          defaultValue: chat.title,
+          onConfirm: (newName) => {
+            if (newName) { chat.title = newName; saveChats(); renderSidebar(); }
+          }
+        });
       };
       div.querySelector(".del-opt").onclick = (e) => {
         e.stopPropagation();
         openDropdownId = null;
-        if (confirm("هل تريد حذف هذه المحادثة؟")) {
-          chats = chats.filter(c => c.id !== chat.id);
-          if (chats.length === 0) chats = [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
-          if (activeChatId === chat.id) activeChatId = chats[0].id;
-          saveChats();
-          renderMessages();
-        }
         renderSidebar();
+        openCustomModal({
+          title: "حذف المحادثة",
+          desc: "هل أنت متأكد من رغبتك في حذف هذه المحادثة نهائياً؟",
+          isDanger: true,
+          onConfirm: () => {
+            chats = chats.filter(c => c.id !== chat.id);
+            if (chats.length === 0) chats = [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
+            if (activeChatId === chat.id) activeChatId = chats[0].id;
+            saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
+          }
+        });
       };
     }
     chatSlotsEl.appendChild(div);
   });
 }
+
 
 function renderMessages() {
   const chat = getActiveChat();
@@ -269,20 +363,27 @@ function renderMessages() {
 
     if (m.role === "user") {
       let userHtml = "";
-      if (m.userImagePreview) userHtml += '<img src="' + m.userImagePreview + '" style="max-width:220px; border-radius:12px; display:block; margin-bottom:8px;" />';
-      if (m.userVideoBadge) userHtml += '<div style="background:rgba(255,255,255,0.1); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">🎬 ملف فيديو مرفق</div>';
+      if (m.attachments && m.attachments.length > 0) {
+        m.attachments.forEach((att) => {
+          if (att.type === "image" && att.previewUrl) {
+            userHtml += '<img src="' + att.previewUrl + '" style="max-width:210px; border-radius:12px; display:block; margin-bottom:8px;" />';
+          } else {
+            userHtml += '<div style="background:rgba(255,255,255,0.1); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">مرفق: ' + att.name + '</div>';
+          }
+        });
+      }
       userHtml += '<div>' + m.text + '</div>';
-
       msgDiv.innerHTML = '<div class="msg__user-bubble">' + userHtml + '</div>' +
         '<div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn" title="نسخ"><i class="bx bx-copy"></i></button></div>';
     } else {
       let botHtml = "";
       if (!m.isError) {
-        botHtml += '<div class="thought-done-header"><i class="bx bx-bulb"></i><span>انتهى التفكير &lt;</span></div>';
+        botHtml += '<div class="thought-done-header"><i class="bx bx-bulb bulb-icon"></i><span>انتهى التفكير &gt;</span></div>';
       }
 
       if (m.imageUrl) {
-        botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" style="max-width:100%; max-height:420px; border-radius:14px; display:block; margin-bottom:8px;" /><a href="' + m.imageUrl + '" target="_blank" download="L-ai.jpg">⬇️ تحميل الصورة</a></div>';
+        botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" style="max-width:100%; max-height:420px; border-radius:14px; display:block; margin-bottom:8px;" />' +
+          '<button type="button" class="download-img-btn"><i class="bx bx-download"></i><span>تحميل الصورة</span></button></div>';
       } else if (m.isError) {
         botHtml += '<div class="msg__error-box"><i class="bx bx-error-circle" style="font-size:1.25rem;"></i><span>' + m.text + '</span></div>';
       } else {
@@ -298,24 +399,21 @@ function renderMessages() {
 
       msgDiv.innerHTML = botHtml + actionsHtml;
 
+      const dlBtn = msgDiv.querySelector(".download-img-btn");
+      if (dlBtn) dlBtn.onclick = () => forceDownloadImage(m.imageUrl, "L-ai-" + Date.now() + ".jpg");
+
       const likeBtn = msgDiv.querySelector(".like-btn");
-      if (likeBtn) {
-        likeBtn.onclick = () => {
-          m.liked = !m.liked;
-          saveChats();
-          renderMessages();
-        };
-      }
+      if (likeBtn) likeBtn.onclick = () => { m.liked = !m.liked; saveChats(); renderMessages(); };
 
       const regenBtn = msgDiv.querySelector(".regen-btn");
       if (regenBtn) {
         regenBtn.onclick = () => {
-          if (isBusy) return;
+          if (thinkingChatId !== null) return;
           const prevUserMsg = chat.messages[idx - 1];
           if (prevUserMsg && prevUserMsg.role === "user") {
             chat.messages.splice(idx - 1, 2);
             saveChats();
-            handleSend(prevUserMsg.text, true);
+            handleSend(prevUserMsg.text);
           }
         };
       }
@@ -338,11 +436,13 @@ function renderMessages() {
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
 
-
 document.getElementById("newChatBtn").onclick = () => {
-  if (chats.length >= 3) { alert("⚠️ 3 محادثات هو أقصى حد مسموح به! احذف محادثة أولًا."); return; }
+  if (chats.length >= 3) {
+    showAppToast("الحد الأقصى هو 3 محادثات! احذف محادثة أولاً.", true);
+    return;
+  }
   const nc = { id: Date.now(), title: "محادثة " + (chats.length + 1), messages: [] };
-  chats.push(nc); activeChatId = nc.id; saveChats(); renderSidebar(); renderMessages();
+  chats.push(nc); activeChatId = nc.id; saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
 };
 
 document.getElementById("themeToggler").onclick = () => {
@@ -352,9 +452,9 @@ document.getElementById("themeToggler").onclick = () => {
   if (icon) icon.className = isLight ? "bx bx-moon" : "bx bx-sun";
 };
 
-function setBusyState(busy) {
-  isBusy = busy;
-  if (busy) {
+function syncSendButtonForActiveChat() {
+  const isThisChatThinking = (thinkingChatId !== null && thinkingChatId === activeChatId);
+  if (isThisChatThinking) {
     sendBtn.classList.add("stop-state");
     sendBtn.type = "button";
     sendBtn.title = "إيقاف التفكير";
@@ -368,7 +468,7 @@ function setBusyState(busy) {
 }
 
 sendBtn.onclick = (e) => {
-  if (isBusy && currentAbortController) {
+  if (thinkingChatId !== null && thinkingChatId === activeChatId && currentAbortController) {
     e.preventDefault();
     currentAbortController.abort();
   }
@@ -378,46 +478,69 @@ function createThinkingRow(customLabel) {
   const row = document.createElement("div");
   row.className = "thinking-row";
   row.innerHTML = '<div class="white-orbs"><span></span><span></span><span></span></div>' +
-    '<span class="thinking-label">' + (customLabel || "L يفكر...") + '</span>';
+    '<span class="thinking-label">' + (customLabel || "في التفكير...") + '</span>';
   return row;
 }
+
 
 async function generateAndShowImage(promptEn, label, chat) {
   const seed = Math.floor(Math.random() * 999999);
   const imgUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(promptEn) + "?width=768&height=768&model=flux&nologo=true&seed=" + seed;
-  await new Promise((res, rej) => {
-    const im = new Image();
-    im.onload = res;
-    im.onerror = () => rej(new Error("تعذر توليد الصورة حاليًا، يرجى المحاولة بعد قليل."));
-    im.src = imgUrl;
-  });
+
+  const res = await fetch(imgUrl);
+  if (!res.ok) throw new Error("خادم الصور مشغول حالياً، يرجى المحاولة بعد قليل.");
+  const blob = await res.blob();
+  if (blob.size < 45000) {
+    throw new Error("خادم الصور مزدحم حالياً، يرجى الانتظار قليلاً والمحاولة مجدداً.");
+  }
+
+  lastImageCreatedAt = Date.now();
+  localStorage.setItem("lai_last_img_ts", String(lastImageCreatedAt));
   chat.messages.push({ role: "model", text: label, imageUrl: imgUrl });
 }
 
-async function handleSend(rawText, isRegen) {
+async function handleSend(rawText) {
   const text = (rawText || "").trim();
-  if ((!text && !attachedMediaBase64) || isBusy) return;
+  if ((!text && attachedFiles.length === 0) || thinkingChatId !== null) return;
 
-  setBusyState(true);
+  const isDirectImg = isDrawMode && attachedFiles.length === 0;
+
+  if (isDirectImg && lastImageCreatedAt > 0) {
+    const elapsedSec = Math.floor((Date.now() - lastImageCreatedAt) / 1000);
+    if (elapsedSec < 45) {
+      const remaining = 45 - elapsedSec;
+      showAppToast("عليك انتظار " + remaining + " ثانية لإعادة إنشاء صورة", true);
+      return;
+    }
+  }
+
+  promptInput.value = "";
+  const targetChat = getActiveChat();
+  thinkingChatId = targetChat.id;
+  syncSendButtonForActiveChat();
+
   currentAbortController = new AbortController();
   const signal = currentAbortController.signal;
 
-  const chat = getActiveChat();
-  const mB64 = attachedMediaBase64, mMime = attachedMediaMime, mType = attachedMediaType;
-  const imgPrev = (mB64 && mType === "image") ? previewThumb.src : null;
-  const vidBadge = (mB64 && mType === "video");
-  clearAttachment();
+  const currentAttachments = [...attachedFiles];
+  attachedFiles = [];
+  renderAttachmentPreviews();
 
-  const userText = text || (vidBadge ? "حلل هذا الفيديو واشرح أحداثه بالتفصيل" : "حلل هذه الصورة واشرح ما فيها");
-  if (chat.messages.length === 0) chat.title = userText.slice(0, 22);
+  const userText = text || "حلل هذه المرفقات واشرح محتواها بالتفصيل";
+  if (targetChat.messages.length === 0) targetChat.title = userText.slice(0, 22);
 
-  chat.messages.push({ role: "user", text: userText, userImagePreview: imgPrev, userVideoBadge: vidBadge });
+  targetChat.messages.push({
+    role: "user",
+    text: userText,
+    attachments: currentAttachments.map((a) => ({ name: a.name, type: a.type, previewUrl: a.previewUrl }))
+  });
   saveChats(); renderSidebar(); renderMessages();
 
-  const isDirectImg = isDrawMode && !mB64;
-  const thinkingRow = createThinkingRow(isDirectImg ? "L يرسم صورتك الآن (حوالي 45 ثانية)..." : "L يفكر...");
-  chatMessagesEl.appendChild(thinkingRow);
-  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  const thinkingRow = createThinkingRow(isDirectImg ? "جاري صناعة الصورة..." : "في التفكير...");
+  if (activeChatId === targetChat.id) {
+    chatMessagesEl.appendChild(thinkingRow);
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  }
 
   try {
     if (isDirectImg) {
@@ -427,7 +550,7 @@ async function handleSend(rawText, isRegen) {
       });
       const trData = await trRes.json();
       const eng = trData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || text;
-      await generateAndShowImage(eng, text, chat);
+      await generateAndShowImage(eng, text, targetChat);
     } else {
       const rules = "أنت L.ai، مساعد ذكي متطور. مطورك وصانعك هو أنس زديرة (Anes.Zedira)، ولا تذكر اسمه أبداً إلا إذا سألك المستخدم صراحةً من صنعك أو من مطورك. التزم بدقة بهذه القواعد:\n1. مطابقة اللغة وعلامات الترقيم: اكتشف لغة رسالة المستخدم (عربية، فرنسية، إنجليزية، إلخ) وأجب بنفس اللغة تماماً وبأسلوب فصيح وعلامات ترقيم سليمة ومضبوطة.\n2. التخصص في المصطلحات: استخدم مصطلحات ورموز كل مجال في مكانها الصحيح فقط، ولا تضع رموزاً رياضية في المحادثات العادية، واكتب الرموز العلمية مباشرة بدون علامات $.\n3. عدم الرسم التلقائي: لا تقم بإنشاء صور من تلقاء نفسك في الدردشة العادية.\n4. اكتمال الإجابة: قدم إجابة كاملة ومنظمة دون بتر أو تقطع.";
 
@@ -435,49 +558,59 @@ async function handleSend(rawText, isRegen) {
         { role: "user", parts: [{ text: rules }] },
         { role: "model", parts: [{ text: "فهمت تماماً! أنا L.ai وجاهز للمساعدة بدقة وبنفس لغة المستخدم." }] }
       ];
-      chat.messages.slice(-6, -1).forEach(m => {
+      targetChat.messages.slice(-6, -1).forEach((m) => {
         if (!m.imageUrl && !m.isError) {
           history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] });
         }
       });
 
       const parts = [{ text: userText }];
-      if (mB64) parts.push({ inline_data: { mime_type: mMime, data: mB64 } });
+      const ytMatch = userText.match(/(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
+      if (ytMatch && ytMatch[1]) {
+        parts.push({ file_data: { file_uri: ytMatch[1] } });
+      }
+
+      currentAttachments.forEach((att) => {
+        parts.push({ inline_data: { mime_type: att.mime, data: att.base64 } });
+      });
       history.push({ role: "user", parts: parts });
 
       const res = await fetch(API_URL, {
         method: "POST", signal, headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: history,
-          generationConfig: { maxOutputTokens: 8192, temperature: mB64 ? 0.4 : 0.7 }
+          generationConfig: {
+            maxOutputTokens: 8192,
+            temperature: currentAttachments.length > 0 ? 0.4 : 0.7,
+            thinkingConfig: { thinkingBudget: 1024 }
+          }
         })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || "حدث خطأ في الاتصال بالخادم.");
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد من النموذج.";
-      chat.messages.push({ role: "model", text: reply });
+      targetChat.messages.push({ role: "model", text: reply });
     }
   } catch (err) {
     if (err.name === "AbortError") {
-      chat.messages.push({ role: "model", text: "تم إيقاف الرد بناءً على طلبك.", isError: true });
+      targetChat.messages.push({ role: "model", text: "تم إيقاف الرد بناءً على طلبك.", isError: true });
     } else {
-      chat.messages.push({ role: "model", text: err.message, isError: true });
+      targetChat.messages.push({ role: "model", text: err.message, isError: true });
     }
   } finally {
-    setBusyState(false);
+    thinkingChatId = null;
     currentAbortController = null;
+    syncSendButtonForActiveChat();
     saveChats();
-    renderMessages();
+    if (activeChatId === targetChat.id) renderMessages();
   }
 }
 
 if (promptForm) {
   promptForm.onsubmit = (e) => {
     e.preventDefault();
-    if (isBusy) return;
-    const v = promptInput.value;
-    promptInput.value = "";
-    handleSend(v, false);
+    if (thinkingChatId !== null) return;
+    handleSend(promptInput.value);
   };
 }
 
