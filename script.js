@@ -12,7 +12,7 @@ let thinkingChatId = null;
 let currentAbortController = null;
 let lastImageCreatedAt = Number(localStorage.getItem("lai_last_img_ts")) || 0;
 
-let attachedFiles = []; // مصفوفة تدعم حتى 3 مرفقات
+let attachedFiles = [];
 let openDropdownId = null;
 let videoTooltipTimer = null;
 let toastTimer = null;
@@ -88,6 +88,7 @@ function openCustomModal({ title, desc, showInput, defaultValue, isDanger, onCon
   };
 }
 
+
 function collapseSidebarOutside() {
   if (window.innerWidth <= 820) {
     sidebarEl.classList.remove("open");
@@ -133,7 +134,6 @@ document.addEventListener("click", (e) => {
     }
   }
 });
-
 
 plusMenuBtn.onclick = (e) => {
   e.stopPropagation();
@@ -226,6 +226,7 @@ if (optCameraCapture && cameraCaptureInput) {
   cameraCaptureInput.onchange = (e) => handleFilesSelect(e.target.files);
 }
 
+
 function saveChats() { localStorage.setItem("lai_dynamic_chats", JSON.stringify(chats)); }
 function getActiveChat() { return chats.find(c => c.id === activeChatId) || chats[0]; }
 
@@ -278,7 +279,7 @@ async function forceDownloadImage(url, filename) {
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
   } catch (e) {
-    showAppToast("تعذر التحميل المباشر، حاول الضغط مطولاً على الصورة لحفظها", true);
+    showAppToast("تعذر التحميل المباشر، اضغط مطولاً على الصورة لحفظها", true);
   }
 }
 
@@ -343,7 +344,6 @@ function renderSidebar() {
     chatSlotsEl.appendChild(div);
   });
 }
-
 
 function renderMessages() {
   const chat = getActiveChat();
@@ -436,6 +436,7 @@ function renderMessages() {
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
 
+
 document.getElementById("newChatBtn").onclick = () => {
   if (chats.length >= 3) {
     showAppToast("الحد الأقصى هو 3 محادثات! احذف محادثة أولاً.", true);
@@ -481,7 +482,6 @@ function createThinkingRow(customLabel) {
     '<span class="thinking-label">' + (customLabel || "في التفكير...") + '</span>';
   return row;
 }
-
 
 async function generateAndShowImage(promptEn, label, chat) {
   const seed = Math.floor(Math.random() * 999999);
@@ -616,64 +616,3 @@ if (promptForm) {
 
 renderSidebar();
 renderMessages();
-"حدث خطأ في الاتصال بالخادم.");
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد من النموذج.";
-      targetChat.messages.push({ role: "model", text: reply });
-    }
-  } catch (err) {
-    if (err.name === "AbortError") {
-      targetChat.messages.push({ role: "model", text: "تم إيقاف الرد بناءً على طلبك.", isError: true });
-    } else {
-      targetChat.messages.push({ role: "model", text: err.message, isError: true });
-    }
-  } finally {
-    thinkingChatId = null;
-    currentAbortController = null;
-    syncSendButtonForActiveChat();
-    saveChats();
-    if (activeChatId === targetChat.id) renderMessages();
-  }
-}
-
-if (promptForm) {
-  promptForm.onsubmit = (e) => {
-    e.preventDefault();
-    if (thinkingChatId !== null) return;
-    handleSend(promptInput.value);
-  };
-}
-
-renderSidebar();
-renderMessages();
-
-
-w new Error(data.error?.message || "حدث خطأ في الاتصال بالخادم.");
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد من النموذج.";
-      targetChat.messages.push({ role: "model", text: reply });
-    }
-  } catch (err) {
-    if (err.name === "AbortError") {
-      targetChat.messages.push({ role: "model", text: "تم إيقاف الرد بناءً على طلبك.", isError: true });
-    } else {
-      targetChat.messages.push({ role: "model", text: err.message, isError: true });
-    }
-  } finally {
-    thinkingChatId = null;
-    currentAbortController = null;
-    syncSendButtonForActiveChat();
-    saveChats();
-    if (activeChatId === targetChat.id) renderMessages();
-  }
-}
-
-if (promptForm) {
-  promptForm.onsubmit = (e) => {
-    e.preventDefault();
-    if (thinkingChatId !== null) return;
-    handleSend(promptInput.value);
-  };
-}
-
-renderSidebar();
-renderMessages();
-
