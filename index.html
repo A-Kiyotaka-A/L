@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=20" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=22" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -29,7 +29,6 @@
   <body>
     <div id="appToast" class="app-toast hide"></div>
 
-    <!-- نافذة التأكيد / إعادة التسمية -->
     <div id="customModal" class="modal-backdrop hide">
       <div class="modal-card">
         <h3 id="modalTitle">عنوان</h3>
@@ -42,7 +41,6 @@
       </div>
     </div>
 
-    <!-- نافذة الإعدادات الشاملة (المظهر والألوان + اللغات + المطور) -->
     <div id="settingsModal" class="modal-backdrop hide">
       <div class="settings-card">
         <div class="settings-header">
@@ -51,7 +49,6 @@
         </div>
 
         <div class="settings-body">
-          <!-- القسم 1: المظهر والألوان (20 لوناً ناعماً) -->
           <div class="settings-section">
             <div class="settings-section-label" data-i18n="themeSection">المظهر والألوان</div>
             <div class="theme-mode-row">
@@ -67,7 +64,6 @@
             <div class="color-swatches-grid" id="colorSwatchesGrid"></div>
           </div>
 
-          <!-- القسم 2: اللغة -->
           <div class="settings-section">
             <div class="settings-section-label" data-i18n="langSection">اللغة</div>
             <div class="lang-options-grid">
@@ -78,7 +74,6 @@
             </div>
           </div>
 
-          <!-- القسم 3: المطور والشعار -->
           <div class="settings-section dev-about-box">
             <div class="dev-logo-halo">
               <img src="assets/logo.png" alt="L.ai" />
@@ -96,14 +91,11 @@
       <aside class="sidebar collapsed" id="sidebar">
         <div class="sidebar__top">
           <div class="sidebar__header">
-            <!-- في حالة التوسعة: الشعار + L .ai بالأسود مع إضاءة ضبابية بيضاء -->
-            <div class="brand hide-on-collapse" dir="ltr">
+            <div class="brand hide-on-collapse">
               <div class="brand-glow-stage">
                 <img src="assets/logo.png" alt="L.ai" class="brand__logo" />
-                <span class="brand-wordmark">L <span class="brand-dot-part">.ai</span></span>
               </div>
             </div>
-            <!-- زر الطيّ والتوسعة (يأخذ مكان الشعار عند التقلص) -->
             <button type="button" class="icon-btn sidebar-toggle-btn" id="toggleSidebar" title="طيّ / توسيع القائمة">
               <i class="bx bx-dock-right" id="toggleSidebarIcon"></i>
             </button>
@@ -118,7 +110,6 @@
           <div class="chat-slots" id="chatSlots"></div>
         </div>
 
-        <!-- أسفل القائمة الجانبية: زر الإعدادات فقط -->
         <div class="sidebar__bottom">
           <div class="sidebar__item" id="openSettingsBtn">
             <i class="bx bx-cog"></i>
@@ -208,7 +199,6 @@
       </main>
     </div>
 
-    <!-- عارض ومحرر الصور الكامل (Image Studio Lightbox) -->
     <div id="imageStudioModal" class="img-studio-backdrop hide">
       <div class="img-studio-topbar">
         <button type="button" id="closeImgStudioBtn" class="studio-circle-btn">
