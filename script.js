@@ -41,41 +41,44 @@ const I18N = {
     deleteDesc: "Are you sure you want to permanently delete this chat?",
     maxChatsErr: "Maximum 3 chats allowed! Delete one first.",
     waitImgErr: "Please wait {s}s before creating another image", stoppedMsg: "Response stopped as requested."
-  },
-  fr: {
-    dir: "ltr", langName: "Français", settingsTitle: "Paramètres", themeSection: "Thème et Couleurs",
-    darkMode: "Mode Sombre", lightMode: "Mode Clair", langSection: "Langue", newChat: "Nouvelle discussion",
-    chatsCount: "Discussions", welcomeTitle: "Comment puis-je vous aider ?", askPlaceholder: "Demander à  L",
-    drawPlaceholder: "Décrivez l'image à créer...", uploadMedia: "Joindre fichiers (max 3)",
-    cameraCapture: "Prendre une photo", createImage: "Créer une image", createVideo: "Créer une vidéo",
-    videoProMsg: "La création vidéo nécessite un accès Développeur (Pro)",
-    footerNote: "L'IA peut parfois donner des résultats inexacts",
-    thinkingDefault: "Réflexion...", thinkingUnderstand: "Compréhension de la demande...",
-    thinkingData: "Analyse des données...", thinkingCode: "Structuration du code...",
-    thinkingMedia: "Analyse des pièces jointes...", drawing: "Création de l'image...",
-    thoughtDone: "Réflexion terminée >", cancel: "Annuler", confirm: "Confirmer",
-    renameTitle: "Renommer la discussion", deleteTitle: "Supprimer la discussion",
-    deleteDesc: "Voulez-vous vraiment supprimer définitivement cette discussion ?",
-    maxChatsErr: "Maximum 3 discussions autorisées ! Supprimez-en une d'abord.",
-    waitImgErr: "Veuillez attendre {s}s avant de créer une nouvelle image", stoppedMsg: "Réponse arrêtée à votre demande."
-  },
-  ja: {
-    dir: "ltr", langName: "日本語", settingsTitle: "設定", themeSection: "テーマとカラー",
-    darkMode: "ダークモード", lightMode: "ライトモード", langSection: "言語", newChat: "新しいチャット",
-    chatsCount: "チャット履歴", welcomeTitle: "どのようなご用件でしょうか？", askPlaceholder: "L  に質問する",
-    drawPlaceholder: "作成したい画像の説明を入力...", uploadMedia: "ファイルを添付 (最大3つ)",
-    cameraCapture: "カメラで撮影", createImage: "画像を作成", createVideo: "動画を作成",
-    videoProMsg: "動画生成には開発者 (Pro) 権限が必要です",
-    footerNote: "AIは不正確な情報を表示することがあります",
-    thinkingDefault: "思考中...", thinkingUnderstand: "リクエストを解析中...",
-    thinkingData: "データ分析中...", thinkingCode: "コード設計中...",
-    thinkingMedia: "添付ファイルを解析中...", drawing: "画像を生成中...",
-    thoughtDone: "思考完了 >", cancel: "キャンセル", confirm: "確認",
-    renameTitle: "チャット名の変更", deleteTitle: "チャットの削除",
-    deleteDesc: "このチャットを完全に削除してもよろしいですか？",
-    maxChatsErr: "チャットは最大3つまでです！先に1つ削除してください。",
-    waitImgErr: "次の画像を生成するまで {s} 秒お待ちください", stoppedMsg: "リクエストにより応答を停止しました。"
   }
+};
+
+
+I18N.fr = {
+  dir: "ltr", langName: "Français", settingsTitle: "Paramètres", themeSection: "Thème et Couleurs",
+  darkMode: "Mode Sombre", lightMode: "Mode Clair", langSection: "Langue", newChat: "Nouvelle discussion",
+  chatsCount: "Discussions", welcomeTitle: "Comment puis-je vous aider ?", askPlaceholder: "Demander à  L",
+  drawPlaceholder: "Décrivez l'image à créer...", uploadMedia: "Joindre fichiers (max 3)",
+  cameraCapture: "Prendre une photo", createImage: "Créer une image", createVideo: "Créer une vidéo",
+  videoProMsg: "La création vidéo nécessite un accès Développeur (Pro)",
+  footerNote: "L'IA peut parfois donner des résultats inexacts",
+  thinkingDefault: "Réflexion...", thinkingUnderstand: "Compréhension de la demande...",
+  thinkingData: "Analyse des données...", thinkingCode: "Structuration du code...",
+  thinkingMedia: "Analyse des pièces jointes...", drawing: "Création de l'image...",
+  thoughtDone: "Réflexion terminée >", cancel: "Annuler", confirm: "Confirmer",
+  renameTitle: "Renommer la discussion", deleteTitle: "Supprimer la discussion",
+  deleteDesc: "Voulez-vous vraiment supprimer définitivement cette discussion ?",
+  maxChatsErr: "Maximum 3 discussions autorisées ! Supprimez-en une d'abord.",
+  waitImgErr: "Veuillez attendre {s}s avant de créer une nouvelle image", stoppedMsg: "Réponse arrêtée à votre demande."
+};
+
+I18N.ja = {
+  dir: "ltr", langName: "日本語", settingsTitle: "設定", themeSection: "テーマとカラー",
+  darkMode: "ダークモード", lightMode: "ライトモード", langSection: "言語", newChat: "新しいチャット",
+  chatsCount: "チャット履歴", welcomeTitle: "どのようなご用件でしょうか？", askPlaceholder: "L  に質問する",
+  drawPlaceholder: "作成したい画像の説明を入力...", uploadMedia: "ファイルを添付 (最大3つ)",
+  cameraCapture: "カメラで撮影", createImage: "画像を作成", createVideo: "動画を作成",
+  videoProMsg: "動画生成には開発者 (Pro) 権限が必要です",
+  footerNote: "AIは不正確な情報を表示することがあります",
+  thinkingDefault: "思考中...", thinkingUnderstand: "リクエストを解析中...",
+  thinkingData: "データ分析中...", thinkingCode: "コード設計中...",
+  thinkingMedia: "添付ファイルを解析中...", drawing: "画像を生成中...",
+  thoughtDone: "思考完了 >", cancel: "キャンセル", confirm: "確認",
+  renameTitle: "チャット名の変更", deleteTitle: "チャットの削除",
+  deleteDesc: "このチャットを完全に削除してもよろしいですか？",
+  maxChatsErr: "チャットは最大3つまでです！先に1つ削除してください。",
+  waitImgErr: "次の画像を生成するまで {s} 秒お待ちください", stoppedMsg: "リクエストにより応答を停止しました。"
 };
 
 const SOFT_ACCENTS = [
@@ -162,6 +165,7 @@ function applyLanguage(lang) {
   renderSidebar();
   renderMessages();
 }
+
 
 const swatchesGrid = document.getElementById("colorSwatchesGrid");
 if (swatchesGrid) {
@@ -274,6 +278,7 @@ if (optCameraCapture && cameraCaptureInput) {
   cameraCaptureInput.onchange = (e) => handleFilesSelect(e.target.files);
 }
 
+
 const imageStudioModal = document.getElementById("imageStudioModal");
 const imageStudioCanvas = document.getElementById("imageStudioCanvas");
 const studioCtx = imageStudioCanvas ? imageStudioCanvas.getContext("2d") : null;
@@ -324,7 +329,6 @@ if (imageStudioCanvas) {
 if (document.getElementById("downloadStudioImgBtn")) {
   document.getElementById("downloadStudioImgBtn").onclick = () => { try { const a = document.createElement("a"); a.href = imageStudioCanvas.toDataURL("image/png"); a.download = "L-ai-" + Date.now() + ".png"; document.body.appendChild(a); a.click(); document.body.removeChild(a); } catch (e) {} };
 }
-
 
 function saveChats() { localStorage.setItem("lai_dynamic_chats", JSON.stringify(chats)); }
 function getActiveChat() { return chats.find(c => c.id === activeChatId) || chats[0]; }
@@ -408,6 +412,8 @@ async function hydrateWikiImages(containerEl) {
   });
   containerEl.prepend(gallery);
 }
+
+
 function enhanceCodeBlocks() {
   document.querySelectorAll("pre").forEach((pre) => {
     if (pre.querySelector(".code-copy-header") || pre.querySelector("code.language-chart") || pre.innerText.includes('"datasets"')) return;
@@ -484,6 +490,8 @@ function renderMessages() {
   enhanceCodeBlocks();
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
+
+
 document.getElementById("newChatBtn").onclick = () => {
   if (chats.length >= 3) { showAppToast(t("maxChatsErr"), true); return; }
   const nc = { id: Date.now(), title: t("newChat"), messages: [] };
@@ -534,6 +542,7 @@ async function generateAndShowImage(promptEn, label, chat) {
   localStorage.setItem("lai_last_img_ts", String(lastImageCreatedAt));
   chat.messages.push({ role: "model", text: label, imageUrl: imgUrl });
 }
+
 async function handleSend(rawText) {
   const text = (rawText || "").trim();
   if ((!text && attachedFiles.length === 0) || thinkingChatId !== null) return;
