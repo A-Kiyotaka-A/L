@@ -88,7 +88,6 @@ function openCustomModal({ title, desc, showInput, defaultValue, isDanger, onCon
   };
 }
 
-
 function collapseSidebarOutside() {
   if (window.innerWidth <= 820) {
     sidebarEl.classList.remove("open");
@@ -122,6 +121,7 @@ document.getElementById("toggleSidebar").onclick = (e) => {
     sidebarEl.classList.toggle("collapsed");
   }
 };
+
 
 document.addEventListener("click", (e) => {
   if (openDropdownId !== null && !e.target.closest(".dots-menu-btn") && !e.target.closest(".slot-dropdown")) {
@@ -226,6 +226,133 @@ if (optCameraCapture && cameraCaptureInput) {
   cameraCaptureInput.onchange = (e) => handleFilesSelect(e.target.files);
 }
 
+// عارض ومحرر الصور الكامل (Image Studio Lightbox + الرسم بالقلم)
+const imageStudioModal = document.getElementById("imageStudioModal");
+const imageStudioCanvas = document.getElementById("imageStudioCanvas");
+const studioCtx = imageStudioCanvas ? imageStudioCanvas.getContext("2d") : null;
+const toggleBrushToolBtn = document.getElementById("toggleBrushToolBtn");
+const undoBrushBtn = document.getElementById("undoBrushBtn");
+const brushControlsBar = document.getElementById("brushControlsBar");
+const brushSizeSlider = document.getElementById("brushSizeSlider");
+
+let isBrushActive = false;
+let isDrawingStroke = false;
+let brushColor = "#3b82f6";
+let canvasHistory = [];
+
+function openImageStudio(imgUrl) {
+  if (!imageStudioModal || !studioCtx) return;
+  isBrushActive = false;
+  canvasHistory = [];
+  toggleBrushToolBtn.classList.remove("active");
+  brushControlsBar.classList.add("hide");
+  undoBrushBtn.classList.add("hide");
+  imageStudioCanvas.style.cursor = "default";
+
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    imageStudioCanvas.width = img.naturalWidth || 768;
+    imageStudioCanvas.height = img.naturalHeight || 768;
+    studioCtx.drawImage(img, 0, 0);
+    canvasHistory.push(studioCtx.getImageData(0, 0, imageStudioCanvas.width, imageStudioCanvas.height));
+    imageStudioModal.classList.remove("hide");
+  };
+  img.onerror = () => showAppToast("تعذر فتح الصورة في المحرر", true);
+  img.src = imgUrl;
+}
+
+if (document.getElementById("closeImgStudioBtn")) {
+  document.getElementById("closeImgStudioBtn").onclick = () => imageStudioModal.classList.add("hide");
+}
+
+if (toggleBrushToolBtn) {
+  toggleBrushToolBtn.onclick = () => {
+    isBrushActive = !isBrushActive;
+    toggleBrushToolBtn.classList.toggle("active", isBrushActive);
+    brushControlsBar.classList.toggle("hide", !isBrushActive);
+    undoBrushBtn.classList.toggle("hide", !isBrushActive);
+    imageStudioCanvas.style.cursor = isBrushActive ? "crosshair" : "default";
+  };
+}
+
+document.querySelectorAll(".color-dot").forEach((dot) => {
+  dot.onclick = () => {
+    document.querySelectorAll(".color-dot").forEach((d) => d.classList.remove("active"));
+    dot.classList.add("active");
+    brushColor = dot.getAttribute("data-color");
+  };
+});
+
+if (undoBrushBtn) {
+  undoBrushBtn.onclick = () => {
+    if (canvasHistory.length > 1) {
+      canvasHistory.pop();
+      studioCtx.putImageData(canvasHistory[canvasHistory.length - 1], 0, 0);
+    }
+  };
+}
+
+function getCanvasCoords(e) {
+  const rect = imageStudioCanvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (imageStudioCanvas.width / rect.width),
+    y: (clientY - rect.top) * (imageStudioCanvas.height / rect.height)
+  };
+}
+
+if (imageStudioCanvas) {
+  const startDraw = (e) => {
+    if (!isBrushActive) return;
+    isDrawingStroke = true;
+    const pos = getCanvasCoords(e);
+    studioCtx.beginPath();
+    studioCtx.moveTo(pos.x, pos.y);
+    studioCtx.strokeStyle = brushColor;
+    studioCtx.lineWidth = Number(brushSizeSlider.value) * (imageStudioCanvas.width / 400);
+    studioCtx.lineCap = "round";
+    studioCtx.lineJoin = "round";
+  };
+  const moveDraw = (e) => {
+    if (!isDrawingStroke || !isBrushActive) return;
+    e.preventDefault();
+    const pos = getCanvasCoords(e);
+    studioCtx.lineTo(pos.x, pos.y);
+    studioCtx.stroke();
+  };
+  const endDraw = () => {
+    if (!isDrawingStroke) return;
+    isDrawingStroke = false;
+    canvasHistory.push(studioCtx.getImageData(0, 0, imageStudioCanvas.width, imageStudioCanvas.height));
+  };
+
+  imageStudioCanvas.addEventListener("mousedown", startDraw);
+  imageStudioCanvas.addEventListener("mousemove", moveDraw);
+  window.addEventListener("mouseup", endDraw);
+  imageStudioCanvas.addEventListener("touchstart", startDraw, { passive: false });
+  imageStudioCanvas.addEventListener("touchmove", moveDraw, { passive: false });
+  imageStudioCanvas.addEventListener("touchend", endDraw);
+}
+
+if (document.getElementById("downloadStudioImgBtn")) {
+  document.getElementById("downloadStudioImgBtn").onclick = () => {
+    try {
+      const dataUrl = imageStudioCanvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = "L-ai-studio-" + Date.now() + ".png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showAppToast("تم حفظ الصورة بنجاح");
+    } catch (e) {
+      showAppToast("تعذر حفظ الصورة", true);
+    }
+  };
+}
+
 
 function saveChats() { localStorage.setItem("lai_dynamic_chats", JSON.stringify(chats)); }
 function getActiveChat() { return chats.find(c => c.id === activeChatId) || chats[0]; }
@@ -263,24 +390,6 @@ function enhanceCodeBlocks() {
     };
     pre.appendChild(header);
   });
-}
-
-async function forceDownloadImage(url, filename) {
-  try {
-    showAppToast("جاري تحميل الصورة إلى جهازك...");
-    const response = await fetch(url);
-    const blob = await response.blob();
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = filename || "L-ai-image.jpg";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-  } catch (e) {
-    showAppToast("تعذر التحميل المباشر، اضغط مطولاً على الصورة لحفظها", true);
-  }
 }
 
 function renderSidebar() {
@@ -382,8 +491,7 @@ function renderMessages() {
       }
 
       if (m.imageUrl) {
-        botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" style="max-width:100%; max-height:420px; border-radius:14px; display:block; margin-bottom:8px;" />' +
-          '<button type="button" class="download-img-btn"><i class="bx bx-download"></i><span>تحميل الصورة</span></button></div>';
+        botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" class="chat-generated-img" title="اضغط للتكبير أو التعديل بالقلم" /></div>';
       } else if (m.isError) {
         botHtml += '<div class="msg__error-box"><i class="bx bx-error-circle" style="font-size:1.25rem;"></i><span>' + m.text + '</span></div>';
       } else {
@@ -399,8 +507,8 @@ function renderMessages() {
 
       msgDiv.innerHTML = botHtml + actionsHtml;
 
-      const dlBtn = msgDiv.querySelector(".download-img-btn");
-      if (dlBtn) dlBtn.onclick = () => forceDownloadImage(m.imageUrl, "L-ai-" + Date.now() + ".jpg");
+      const genImg = msgDiv.querySelector(".chat-generated-img");
+      if (genImg) genImg.onclick = () => openImageStudio(m.imageUrl);
 
       const likeBtn = msgDiv.querySelector(".like-btn");
       if (likeBtn) likeBtn.onclick = () => { m.liked = !m.liked; saveChats(); renderMessages(); };
@@ -475,12 +583,18 @@ sendBtn.onclick = (e) => {
   }
 };
 
-function createThinkingRow(customLabel) {
-  const row = document.createElement("div");
-  row.className = "thinking-row";
-  row.innerHTML = '<div class="white-orbs"><span></span><span></span><span></span></div>' +
-    '<span class="thinking-label">' + (customLabel || "في التفكير...") + '</span>';
-  return row;
+function createThinkingRow(isImageMode) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg msg--bot";
+  let html = '<div class="thinking-row">' +
+    '<div class="white-orbs"><span></span><span></span><span></span></div>' +
+    '<span class="thinking-label">' + (isImageMode ? "جاري صناعة الصورة..." : "في التفكير...") + '</span>' +
+    '</div>';
+  if (isImageMode) {
+    html += '<div class="image-gen-skeleton"></div>';
+  }
+  wrap.innerHTML = html;
+  return wrap;
 }
 
 async function generateAndShowImage(promptEn, label, chat) {
@@ -536,7 +650,7 @@ async function handleSend(rawText) {
   });
   saveChats(); renderSidebar(); renderMessages();
 
-  const thinkingRow = createThinkingRow(isDirectImg ? "جاري صناعة الصورة..." : "في التفكير...");
+  const thinkingRow = createThinkingRow(isDirectImg);
   if (activeChatId === targetChat.id) {
     chatMessagesEl.appendChild(thinkingRow);
     chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
