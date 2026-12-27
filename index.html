@@ -1,240 +1,232 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>L2.1-Plus</title>
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/logo.png?v=25" />
-    <link rel="apple-touch-icon" href="assets/logo.png?v=25" />
-    <link rel="stylesheet" href="style.css" />
-    <script>
-      (function () {
-        const d = ".";
-        const libs = [
-          { tag: "link", rel: "stylesheet", href: "https://fonts" + d + "googleapis" + d + "com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@500;600;700;800&display=swap" },
-          { tag: "link", rel: "stylesheet", href: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" },
-          { tag: "link", rel: "stylesheet", href: "https://unpkg" + d + "com/boxicons@2.1.4/css/boxicons.min.css" },
-          { tag: "script", src: "https://cdnjs" + d + "cloudflare" + d + "com/ajax/libs/highlight.js/11.9.0/highlight.min.js" },
-          { tag: "script", src: "https://cdn" + d + "jsdelivr" + d + "net/npm/marked/marked.min.js" }
-        ];
-        libs.forEach((item) => {
-          const el = document.createElement(item.tag);
-          if (item.rel) el.rel = item.rel;
-          if (item.href) el.href = item.href;
-          if (item.src) el.src = item.src;
-          document.head.appendChild(el);
-        });
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="appToast" class="app-toast hide"></div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <title>L2.1 — Smart AI Assistant</title>
+  <link rel="icon" type="image/png" href="assets/logo.png?v=30" />
+  <link rel="apple-touch-icon" href="assets/logo.png?v=30" />
+  <link rel="manifest" href="manifest.json" />
 
-    <div id="customModal" class="modal-backdrop hide">
-      <div class="modal-card">
-        <h3 id="modalTitle">عنوان</h3>
-        <p id="modalDesc" class="hide"></p>
-        <input type="text" id="modalInput" class="modal-input hide" autocomplete="off" />
-        <div class="modal-actions">
-          <button type="button" id="modalCancelBtn" class="modal-btn cancel" data-i18n="cancel">إلغاء</button>
-          <button type="button" id="modalConfirmBtn" class="modal-btn confirm" data-i18n="confirm">تأكيد</button>
-        </div>
-      </div>
+  <!-- مكتبات الأيقونات وتنسيق النصوص والأكواد والمنحنيات -->
+  <link href="https://unpkg.com" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cloudflare.com" />
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://jsdelivr.net"></script>
+
+  <link rel="stylesheet" href="style.css?v=30" />
+</head>
+<body>
+  <!-- طبقة التعتيم للقائمة الجانبية على الهاتف -->
+  <div id="sidebarOverlay" class="sidebar-overlay hide"></div>
+
+  <!-- القائمة الجانبية (Sidebar) -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar__top">
+      <button type="button" id="toggleSidebar" class="icon-btn" title="طي / فتح القائمة">
+        <i class="bx bx-dock-right" id="toggleSidebarIcon"></i>
+      </button>
+      <button type="button" id="newChatBtn" class="new-chat-btn">
+        <i class="bx bx-plus"></i>
+        <span class="hide-on-collapse" data-i18n="newChat">محادثة جديدة</span>
+      </button>
     </div>
 
-    <div id="settingsModal" class="modal-backdrop hide">
-      <div class="settings-card">
-        <div class="settings-header">
-          <h3 data-i18n="settingsTitle">الإعدادات</h3>
-          <button type="button" id="closeSettingsBtn" class="icon-btn"><i class="bx bx-x"></i></button>
-        </div>
+    <div class="sidebar__section-label hide-on-collapse" id="chatCounter">المحادثات (1/3)</div>
+    <div id="chatSlots" class="chat-slots"></div>
 
-        <div class="settings-body">
-          <div class="settings-section">
-            <div class="settings-section-label" data-i18n="themeSection">المظهر والألوان</div>
-            <div class="theme-mode-row">
-              <button type="button" class="mode-pill-btn active" id="modeDarkBtn">
-                <i class="bx bx-moon"></i>
-                <span data-i18n="darkMode">الوضع الداكن</span>
-              </button>
-              <button type="button" class="mode-pill-btn" id="modeLightBtn">
-                <i class="bx bx-sun"></i>
-                <span data-i18n="lightMode">الوضع المنير</span>
-              </button>
-            </div>
-            <div class="color-swatches-grid" id="colorSwatchesGrid"></div>
-          </div>
-
-          <div class="settings-section">
-            <div class="settings-section-label" data-i18n="langSection">اللغة</div>
-            <div class="lang-options-grid">
-              <button type="button" class="lang-choice-btn active" data-lang="ar">العربية</button>
-              <button type="button" class="lang-choice-btn" data-lang="en">English</button>
-              <button type="button" class="lang-choice-btn" data-lang="fr">Français</button>
-              <button type="button" class="lang-choice-btn" data-lang="ja">日本語</button>
-            </div>
-          </div>
-
-          <div class="settings-section dev-about-box">
-            <div class="dev-logo-halo">
-              <img src="assets/logo.png" alt="L2.1-Plus" />
-            </div>
-            <div class="dev-credit-ar">من تطوير المطور <strong>أنس زديرة</strong></div>
-            <div class="dev-credit-en" dir="ltr">Developed by <strong>Anes Zedira</strong></div>
-          </div>
-        </div>
-      </div>
+    <div class="sidebar__bottom">
+      <button type="button" id="openSettingsBtn" class="settings-trigger-btn">
+        <i class="bx bx-cog"></i>
+        <span class="hide-on-collapse" data-i18n="settingsTitle">الإعدادات</span>
+      </button>
     </div>
+  </aside>
 
-    <div class="app-layout">
-      <div class="sidebar-overlay hide" id="sidebarOverlay"></div>
-
-      <aside class="sidebar collapsed" id="sidebar">
-        <div class="sidebar__top">
-          <div class="sidebar__header">
-            <!-- الصورة دائمًا على اليسار وبجانبها مباشرة L2.1-Plus في كل اللغات -->
-            <div class="brand hide-on-collapse" dir="ltr">
-              <div class="brand-glow-stage">
-                <img src="assets/logo.png" alt="L2.1-Plus" class="brand__logo" />
-                <span class="brand-title-text">L2.1-Plus</span>
-              </div>
-            </div>
-            <button type="button" class="icon-btn sidebar-toggle-btn" id="toggleSidebar" title="طيّ / توسيع القائمة">
-              <i class="bx bx-dock-right" id="toggleSidebarIcon"></i>
-            </button>
-          </div>
-
-          <button type="button" class="new-chat-btn" id="newChatBtn">
-            <i class="bx bx-edit"></i>
-            <span class="hide-on-collapse" data-i18n="newChat">محادثة جديدة</span>
-          </button>
-
-          <div class="sidebar__section-title hide-on-collapse" id="chatCounter">المحادثات (1/3)</div>
-          <div class="chat-slots" id="chatSlots"></div>
-        </div>
-
-        <div class="sidebar__bottom">
-          <div class="sidebar__item" id="openSettingsBtn">
-            <i class="bx bx-cog"></i>
-            <span class="hide-on-collapse" data-i18n="settingsTitle">الإعدادات</span>
-          </div>
-        </div>
-      </aside>
-
-
-            <main class="main-area" id="mainArea">
-        <header class="topbar">
-          <button type="button" class="icon-btn mobile-menu-btn" id="openSidebarMobile"><i class="bx bx-menu"></i></button>
-          <div class="model-version-title" dir="ltr">L2.1-Plus</div>
-        </header>
-
-        <section class="welcome-screen" id="welcomeScreen">
-          <div class="welcome-center">
-            <div class="welcome-logo-stage">
-              <img src="assets/logo.png" alt="L2.1-Plus" />
-            </div>
-            <h1 class="welcome-title" data-i18n="welcomeTitle">كيف أساعدك؟</h1>
-          </div>
-        </section>
-
-        <section class="chat-messages hide" id="chatMessages"></section>
-
-        <footer class="input-dock">
-          <div id="mediaPreviewBar" class="preview-strip hide"></div>
-
-          <form class="prompt-box" id="promptForm">
-            <input type="file" id="mediaUploadInput" accept="image/*,video/mp4,video/webm" multiple class="hide" />
-            <input type="file" id="cameraCaptureInput" accept="image/*" capture="environment" class="hide" />
-
-            <div class="plus-menu-wrapper">
-              <div id="videoTooltip" class="feature-tooltip hide">
-                <i class="bx bx-lock-alt"></i>
-                <span data-i18n="videoProMsg">صناعة الفيديو تتطلب تصريح مطوّر (Pro)</span>
-              </div>
-
-              <button type="button" class="prompt-action-btn plus-btn" id="plusMenuBtn">
-                <i class="bx bx-plus"></i>
-              </button>
-
-              <div class="plus-dropdown hide" id="plusDropdown">
-                <button type="button" class="plus-item" id="optUploadMedia">
-                  <i class="bx bx-paperclip"></i>
-                  <span data-i18n="uploadMedia">رفع مرفق (حتى 3)</span>
-                </button>
-                <button type="button" class="plus-item mobile-only-opt" id="optCameraCapture">
-                  <i class="bx bx-camera"></i>
-                  <span data-i18n="cameraCapture">التقاط صورة بالكاميرا</span>
-                </button>
-                <button type="button" class="plus-item" id="optCreateImage">
-                  <i class="bx bx-image-add"></i>
-                  <span data-i18n="createImage">إنشاء صورة</span>
-                </button>
-                <button type="button" class="plus-item" id="optCreateVideo">
-                  <i class="bx bx-video-plus"></i>
-                  <span data-i18n="createVideo">إنشاء فيديو</span>
-                  <span class="pro-tag">Pro</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="active-mode-chip hide" id="imageModeChip">
-              <i class="bx bx-image-alt"></i>
-              <span data-i18n="createImage">إنشاء صورة</span>
-              <button type="button" id="closeImageModeBtn"><i class="bx bx-x"></i></button>
-            </div>
-
-            <input
-              type="text"
-              id="promptInput"
-              placeholder="اسأل L"
-              autocomplete="off"
-            />
-
-            <button type="submit" class="prompt-send-btn" id="sendBtn">
-              <i class="bx bx-up-arrow-alt" id="sendBtnIcon"></i>
-            </button>
-          </form>
-
-          <p class="footer-note" data-i18n="footerNote">
-            قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا
-          </p>
-        </footer>
-      </main>
-    </div>
-
-    <div id="imageStudioModal" class="img-studio-backdrop hide">
-      <div class="img-studio-topbar">
-        <button type="button" id="closeImgStudioBtn" class="studio-circle-btn">
-          <i class="bx bx-x"></i>
+  <!-- منطقة المحادثة الرئيسية -->
+  <main id="mainArea" class="main-area">
+    <!-- الشريط العلوي: L2.1 في جهة وزر التحميل الأسطوري في الجهة المعاكسة دائماً -->
+    <header class="top-header">
+      <div class="top-header__left">
+        <button type="button" id="openSidebarMobile" class="icon-btn mobile-only-btn">
+          <i class="bx bx-menu"></i>
         </button>
-        <div class="studio-top-actions">
-          <button type="button" id="toggleBrushToolBtn" class="studio-circle-btn">
-            <i class="bx bx-pencil"></i>
-          </button>
-          <button type="button" id="undoBrushBtn" class="studio-circle-btn hide">
-            <i class="bx bx-undo"></i>
-          </button>
-          <button type="button" id="downloadStudioImgBtn" class="studio-circle-btn primary">
-            <i class="bx bx-download"></i>
-          </button>
+        <div class="brand-badge">
+          <img src="assets/logo.png?v=30" alt="L2.1" class="brand-badge__logo" />
+          <span class="brand-badge__title">L2.1</span>
         </div>
       </div>
 
-      <div id="brushControlsBar" class="brush-controls-bar hide">
-        <button type="button" class="color-dot active" data-color="#3b82f6" style="background:#3b82f6;"></button>
-        <button type="button" class="color-dot" data-color="#ef4444" style="background:#ef4444;"></button>
-        <button type="button" class="color-dot" data-color="#10b981" style="background:#10b981;"></button>
-        <button type="button" class="color-dot" data-color="#facc15" style="background:#facc15;"></button>
-        <button type="button" class="color-dot" data-color="#ffffff" style="background:#ffffff;"></button>
-        <button type="button" class="color-dot" data-color="#000000" style="background:#000000; border:1px solid #555;"></button>
+      <!-- زر التحميل الأسطوري المتوهج في الجهة المعاكسة لـ L2.1 -->
+      <button type="button" id="installAppBtn" class="legendary-install-btn" title="تثبيت التطبيق">
+        <i class="bx bx-download" id="installAppIcon"></i>
+        <span id="installAppLabel">تثبيت التطبيق</span>
+      </button>
+    </header>
+
+    <!-- شاشة الترحيب -->
+    <section id="welcomeScreen" class="welcome-screen">
+      <div class="welcome-logo-wrap">
+        <img src="assets/logo.png?v=30" alt="L.ai" class="welcome-logo" />
+      </div>
+      <h1 class="welcome-title" data-i18n="welcomeTitle">كيف أساعدك؟</h1>
+    </section>
+
+    <!-- حاوية الرسائل -->
+    <section id="chatMessages" class="chat-messages hide"></section>
+
+    <!-- شريط الإدخال السفلي -->
+    <footer class="input-dock">
+      <div id="mediaPreviewBar" class="media-preview-bar hide"></div>
+
+      <form id="promptForm" class="prompt-box" autocomplete="off">
+        <div class="prompt-box__top">
+          <div id="imageModeChip" class="mode-chip hide">
+            <i class="bx bx-palette"></i>
+            <span data-i18n="createImage">إنشاء صورة</span>
+            <button type="button" id="closeImageModeBtn"><i class="bx bx-x"></i></button>
+          </div>
+          <input
+            type="text"
+            id="promptInput"
+            class="prompt-input"
+            placeholder="اسأل  L"
+            data-i18n-placeholder="askPlaceholder"
+          />
+        </div>
+
+        <div class="prompt-box__actions">
+          <div class="plus-menu-wrap">
+            <button type="button" id="plusMenuBtn" class="circle-action-btn" title="المزيد">
+              <i class="bx bx-plus"></i>
+            </button>
+
+            <!-- قائمة زر الزائد (+) -->
+            <div id="plusDropdown" class="plus-dropdown hide">
+              <button type="button" id="optUploadMedia" class="dropdown-item">
+                <i class="bx bx-paperclip"></i>
+                <span data-i18n="uploadMedia">رفع مرفق (حتى 3)</span>
+              </button>
+              <button type="button" id="optCameraCapture" class="dropdown-item">
+                <i class="bx bx-camera"></i>
+                <span data-i18n="cameraCapture">التقاط صورة بالكاميرا</span>
+              </button>
+              <button type="button" id="optCreateImage" class="dropdown-item">
+                <i class="bx bx-image-add"></i>
+                <span data-i18n="createImage">إنشاء صورة</span>
+              </button>
+              <button type="button" id="optCreateVideo" class="dropdown-item">
+                <i class="bx bx-video-plus"></i>
+                <span data-i18n="createVideo">إنشاء فيديو</span>
+              </button>
+            </div>
+
+            <!-- تنبيه الفيديو -->
+            <div id="videoTooltip" class="video-tooltip hide" data-i18n="videoProMsg">
+              صناعة الفيديو تتطلب تصريح مطوّر (Pro)
+            </div>
+          </div>
+
+          <button type="submit" id="sendBtn" class="send-btn" title="إرسال">
+            <i class="bx bx-up-arrow-alt" id="sendBtnIcon"></i>
+          </button>
+        </div>
+
+        <!-- حقول رفع الملفات والكاميرا المخفية -->
+        <input type="file" id="mediaUploadInput" accept="image/*,video/*" multiple hidden />
+        <input type="file" id="cameraCaptureInput" accept="image/*" capture="environment" hidden />
+      </form>
+
+      <p class="footer-note" data-i18n="footerNote">قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا</p>
+    </footer>
+  </main>
+
+  <!-- نافذة الإعدادات -->
+  <div id="settingsModal" class="modal-backdrop hide">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h3 data-i18n="settingsTitle">الإعدادات</h3>
+        <button type="button" id="closeSettingsBtn" class="icon-btn"><i class="bx bx-x"></i></button>
+      </div>
+
+      <div class="settings-group">
+        <label data-i18n="themeSection">المظهر والألوان</label>
+        <div class="theme-mode-row">
+          <button type="button" id="modeDarkBtn" class="mode-toggle-btn active">
+            <i class="bx bx-moon"></i> <span data-i18n="darkMode">الوضع الداكن</span>
+          </button>
+          <button type="button" id="modeLightBtn" class="mode-toggle-btn">
+            <i class="bx bx-sun"></i> <span data-i18n="lightMode">الوضع المنير</span>
+          </button>
+        </div>
+        <div id="colorSwatchesGrid" class="swatches-grid"></div>
+      </div>
+
+      <div class="settings-group">
+        <label data-i18n="langSection">اللغة</label>
+        <div class="lang-grid">
+          <button type="button" class="lang-choice-btn active" data-lang="ar">العربية</button>
+          <button type="button" class="lang-choice-btn" data-lang="en">English</button>
+          <button type="button" class="lang-choice-btn" data-lang="fr">Français</button>
+          <button type="button" class="lang-choice-btn" data-lang="ja">日本語</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة التأكيد / إعادة التسمية / تعليمات التثبيت -->
+  <div id="customModal" class="modal-backdrop hide">
+    <div class="modal-card">
+      <h3 id="modalTitle">عنوان</h3>
+      <p id="modalDesc" class="modal-desc hide"></p>
+      <input type="text" id="modalInput" class="modal-input hide" />
+      <div class="modal-actions">
+        <button type="button" id="modalCancelBtn" class="modal-btn cancel" data-i18n="cancel">إلغاء</button>
+        <button type="button" id="modalConfirmBtn" class="modal-btn confirm" data-i18n="confirm">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ستوديو عرض وتعديل الصور -->
+  <div id="imageStudioModal" class="modal-backdrop hide">
+    <div class="studio-card">
+      <div class="studio-toolbar">
+        <div class="studio-tools-left">
+          <button type="button" id="toggleBrushToolBtn" class="studio-btn">
+            <i class="bx bx-brush"></i> رسم
+          </button>
+          <button type="button" id="undoBrushBtn" class="studio-btn hide">
+            <i class="bx bx-undo"></i> تراجع
+          </button>
+          <button type="button" id="downloadStudioImgBtn" class="studio-btn primary">
+            <i class="bx bx-download"></i> تحميل
+          </button>
+        </div>
+        <button type="button" id="closeImgStudioBtn" class="icon-btn"><i class="bx bx-x"></i></button>
+      </div>
+
+      <div id="brushControlsBar" class="brush-controls hide">
+        <div class="color-dots">
+          <span class="color-dot active" data-color="#3b82f6" style="background:#3b82f6;"></span>
+          <span class="color-dot" data-color="#ef4444" style="background:#ef4444;"></span>
+          <span class="color-dot" data-color="#10b981" style="background:#10b981;"></span>
+          <span class="color-dot" data-color="#f59e0b" style="background:#f59e0b;"></span>
+          <span class="color-dot" data-color="#ffffff" style="background:#ffffff;"></span>
+        </div>
         <input type="range" id="brushSizeSlider" min="2" max="24" value="6" />
       </div>
 
-      <div class="img-studio-stage">
+      <div class="studio-canvas-wrap">
         <canvas id="imageStudioCanvas"></canvas>
       </div>
     </div>
+  </div>
 
-    <script src="script.js"></script>
-  </body>
+  <!-- إشعار منبثق (Toast) -->
+  <div id="appToast" class="app-toast hide"></div>
+
+  <script src="script.js?v=30"></script>
+</body>
 </html>
