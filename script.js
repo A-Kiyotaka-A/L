@@ -919,3 +919,41 @@ if (promptForm) {
 
 applyThemeMode(currentMode);
 applyLanguage(currentLang);
+
+// تكبير شعار علامة التبويب (Favicon) تلقائيًا بقص الهوامش الشفافة الزائدة
+(function maximizeTabFavicon() {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        if (data[(y * c.width + x) * 4 + 3] > 15) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX > minX && maxY > minY) {
+      const w = maxX - minX + 1, h = maxY - minY + 1;
+      const size = Math.max(w, h);
+      const out = document.createElement("canvas");
+      out.width = 64;
+      out.height = 64;
+      const octx = out.getContext("2d");
+      const scale = 60 / size;
+      octx.drawImage(c, minX, minY, w, h, (64 - w * scale) / 2, (64 - h * scale) / 2, w * scale, h * scale);
+      let link = document.querySelector("link[rel*='icon']");
+      if (!link) { link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
+      link.href = out.toDataURL("image/png");
+    }
+  };
+  img.src = "assets/logo.png?v=30";
+})();
