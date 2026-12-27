@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=18" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=19" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -82,7 +82,8 @@
         </div>
       </aside>
 
-      <main class="main-area" id="mainArea">
+
+            <main class="main-area" id="mainArea">
         <header class="topbar">
           <button type="button" class="icon-btn mobile-menu-btn" id="openSidebarMobile" title="القائمة"><i class="bx bx-menu"></i></button>
           <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Studio</div>
@@ -100,7 +101,6 @@
         <section class="chat-messages hide" id="chatMessages"></section>
 
         <footer class="input-dock">
-          <!-- شريط معاينة حتى 3 ملفات مرفقة -->
           <div id="mediaPreviewBar" class="preview-strip hide"></div>
 
           <form class="prompt-box" id="promptForm">
@@ -161,6 +161,40 @@
           </p>
         </footer>
       </main>
+    </div>
+
+    <!-- عارض ومحرر الصور الكامل (Image Studio Lightbox) -->
+    <div id="imageStudioModal" class="img-studio-backdrop hide">
+      <div class="img-studio-topbar">
+        <button type="button" id="closeImgStudioBtn" class="studio-circle-btn" title="رجوع">
+          <i class="bx bx-right-arrow-alt"></i>
+        </button>
+        <div class="studio-top-actions">
+          <button type="button" id="toggleBrushToolBtn" class="studio-circle-btn" title="الرسم والتلوين على الصورة">
+            <i class="bx bx-pencil"></i>
+          </button>
+          <button type="button" id="undoBrushBtn" class="studio-circle-btn hide" title="تراجع عن آخر خطوة">
+            <i class="bx bx-undo"></i>
+          </button>
+          <button type="button" id="downloadStudioImgBtn" class="studio-circle-btn primary" title="تحميل الصورة">
+            <i class="bx bx-download"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="brushControlsBar" class="brush-controls-bar hide">
+        <button type="button" class="color-dot active" data-color="#3b82f6" style="background:#3b82f6;"></button>
+        <button type="button" class="color-dot" data-color="#ef4444" style="background:#ef4444;"></button>
+        <button type="button" class="color-dot" data-color="#10b981" style="background:#10b981;"></button>
+        <button type="button" class="color-dot" data-color="#facc15" style="background:#facc15;"></button>
+        <button type="button" class="color-dot" data-color="#ffffff" style="background:#ffffff;"></button>
+        <button type="button" class="color-dot" data-color="#000000" style="background:#000000; border:1px solid #555;"></button>
+        <input type="range" id="brushSizeSlider" min="2" max="24" value="6" title="سمك القلم" />
+      </div>
+
+      <div class="img-studio-stage">
+        <canvas id="imageStudioCanvas"></canvas>
+      </div>
     </div>
 
     <script src="script.js"></script>
