@@ -349,24 +349,130 @@ function parseText(txt) {
   return cleaned;
 }
 
-      const history = [];
-      targetChat.messages.slice(-8, -1).forEach((m) => { if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }); });
-      const parts = [{ text: userText }];
-      const ytMatch = userText.match(/(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
-      if (ytMatch && ytMatch[1]) parts.push({ file_data: { file_uri: ytMatch[1] } });
-      currentAttachments.forEach((att) => parts.push({ inline_data: { mime_type: att.mime, data: att.base64 } }));
-      history.push({ role: "user", parts: parts });
 
-      let reply = null, lastErrMsg = "Connection error";
-      for (let i = 0; i < MODEL_LIST.length; i++) {
-        const res = await fetch(getModelUrl(MODEL_LIST[i]), {
-          method: "POST", signal, headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: rules }] },
-            contents: history,
-            generationConfig: { maxOutputTokens: 8192, temperature: currentAttachments.length > 0 ? 0.4 : 0.7 }
-          })
+function renderInteractiveCharts(containerEl) {
+  containerEl.querySelectorAll("pre").forEach((pre) => {
+    const codeEl = pre.querySelector("code");
+    const raw = (codeEl ? codeEl.textContent : pre.textContent).trim();
+    const isChartLang = (codeEl && codeEl.className.includes("chart")) || (raw.includes("{") && raw.includes('"datasets"') && raw.includes('"labels"'));
+    if (!isChartLang) return;
+    try {
+      const jsonStart = raw.indexOf("{"), jsonEnd = raw.lastIndexOf("}");
+      if (jsonStart === -1 || jsonEnd === -1) return;
+      const cfg = JSON.parse(raw.slice(jsonStart, jsonEnd + 1).replace(/,\s*([}\]])/g, "$1"));
+
+      const wrap = document.createElement("div"); wrap.className = "chart-box-wrap";
+      const canvas = document.createElement("canvas");
+      canvas.width = 560; canvas.height = 280; canvas.style.width = "100%"; canvas.style.height = "auto";
+      wrap.appendChild(canvas); pre.replaceWith(wrap);
+
+      const isLight = document.body.classList.contains("light_mode");
+      const textCol = isLight ? "#334155" : "#cbd5e1";
+      const gridCol = isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)";
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#60a5fa";
+      const palette = [accent, "#3b82f6", "#10b981", "#ef4444", "#f59e0b", "#8b5cf6", "#ec4899"];
+
+      if (typeof Chart !== "undefined") {
+        (cfg.datasets || []).forEach((ds, i) => {
+          if (!ds.borderColor) ds.borderColor = palette[i % palette.length];
+          if (!ds.backgroundColor) ds.backgroundColor = (cfg.type === "pie" || cfg.type === "doughnut") ? palette : palette[i % palette.length] + "44";
+          if (cfg.type === "line" && ds.tension === undefined) ds.tension = 0.35;
         });
+        new Chart(canvas, {
+          type: cfg.type || "line", data: { labels: cfg.labels || [], datasets: cfg.datasets || [] },
+          options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: textCol } }, title: { display: !!cfg.title, text: cfg.title || "", color: textCol, font: { size: 14, weight: "bold" } } },
+            scales: (cfg.type === "pie" || cfg.type === "doughnut") ? {} : {
+              x: { ticks: { color: textCol }, grid: { color: gridCol } },
+              y: { ticks: { color: textCol }, grid: { color: gridCol } }
+            }
+          }
+        });
+      } else {
+        const ctx = canvas.getContext("2d");
+        const labels = cfg.labels || [];
+        const ds = (cfg.datasets && cfg.datasets[0]) || { data: [] };
+        const vals = (ds.data || []).map(Number);
+        const padL = 48, padR = 20, padT = 36, padB = 34;
+        const w = canvas.width - padL - padR, h = canvas.height - padT - padB;
+        const minV = Math.min(0, ...vals), maxV = Math.max(1, ...vals);
+        const range = (maxV - minV) || 1;
+
+        ctx.fillStyle = textCol; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+        if (cfg.title) ctx.fillText(cfg.title, canvas.width / 2, 20);
+        ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const gy = padT + (h * g) / 4;
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + w, gy); ctx.stroke();
+          const vLabel = (maxV - (range * g) / 4).toFixed(1).replace(/\.0$/, "");
+          ctx.fillStyle = textCol; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
+          ctx.fillText(vLabel, padL - 6, gy + 4);
+        }
+        const stepX = vals.length > 1 ? w / (vals.length - 1) : w / 2;
+        if (cfg.type === "bar") {
+          const bw = Math.min(36, (w / Math.max(1, vals.length)) * 0.6);
+          vals.forEach((v, i) => {
+            const x = padL + (w / vals.length) * i + (w / vals.length - bw) / 2;
+            const y = padT + h - ((v - minV) / range) * h;
+            const y0 = padT + h - ((0 - minV) / range) * h;
+            ctx.fillStyle = palette[i % palette.length];
+            ctx.fillRect(x, Math.min(y, y0), bw, Math.abs(y0 - y) || 2);
+            ctx.fillStyle = textCol; ctx.textAlign = "center";
+            if (labels[i] !== undefined) ctx.fillText(String(labels[i]), x + bw / 2, padT + h + 18);
+          });
+        } else {
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.beginPath();
+          vals.forEach((v, i) => {
+            const x = padL + i * stepX;
+            const y = padT + h - ((v - minV) / range) * h;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          vals.forEach((v, i) => {
+            const x = padL + i * stepX;
+            const y = padT + h - ((v - minV) / range) * h;
+            ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = textCol; ctx.textAlign = "center";
+            if (labels[i] !== undefined) ctx.fillText(String(labels[i]), x, padT + h + 18);
+          });
+        }
+      }
+    } catch (e) {}
+  });
+}
+
+async function hydrateWikiImages(containerEl) {
+  const matches = [...containerEl.textContent.matchAll(/\[WIKI_IMG:\s*([^\]]+)\]/g)];
+  if (matches.length === 0) return;
+  const walker = document.createTreeWalker(containerEl, NodeFilter.SHOW_TEXT);
+  const textNodes = []; let node;
+  while ((node = walker.nextNode())) textNodes.push(node);
+  textNodes.forEach((tn) => { tn.nodeValue = tn.nodeValue.replace(/\[WIKI_IMG:\s*[^\]]+\]/g, "").trim(); });
+
+  const limited = matches.slice(0, 7);
+  const fetchedItems = [];
+  for (const m of limited) {
+    const query = m[1].trim();
+    try {
+      const url = "https://en" + d + "wikipedia" + d + "org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(query) + "&gsrlimit=1&prop=pageimages&pithumbsize=500&format=json&origin=*";
+      const data = await (await fetch(url)).json();
+      const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+      if (pages[0]?.thumbnail?.source) fetchedItems.push({ src: pages[0].thumbnail.source, title: query });
+    } catch (e) {}
+  }
+  if (fetchedItems.length === 0) return;
+  const count = fetchedItems.length;
+  const sizeClass = count === 1 ? "count-1" : count === 2 ? "count-2" : count === 3 ? "count-3" : "count-many";
+  const gallery = document.createElement("div"); gallery.className = "wiki-gallery-grid " + sizeClass;
+  fetchedItems.forEach((item) => {
+    const card = document.createElement("div"); card.className = "wiki-thumb-item";
+    card.innerHTML = '<img src="' + item.src + '" alt="' + item.title + '" /><div class="wiki-thumb-caption">' + item.title + '</div>';
+    card.onclick = () => openImageStudio(item.src);
+    gallery.appendChild(card);
+  });
+  containerEl.prepend(gallery);
+}
 
 
 function enhanceCodeBlocks() {
@@ -533,8 +639,8 @@ async function handleSend(rawText) {
       const selectedLangName = t("langName");
       const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Language: Respond in " + selectedLangName + " with proper grammar and punctuation.\n2. Built-in Web Image Fetcher: You HAVE a built-in live image viewer! Whenever the user asks for photos/images of real things (animals, people, landmarks, objects, nature) OR when explaining them, NEVER say you cannot fetch or show images. Instead, output 1 to 7 tags in this exact format: [WIKI_IMG: Exact English Wikipedia Title] (for example: [WIKI_IMG: Crocodile]). The system automatically renders them as real photos.\n3. Interactive Charts: When the user asks to plot a mathematical function (like f(x)), curve, bar chart, or pie chart, output a valid JSON code block wrapped in ```chart and ``` with exact structure: {\"type\":\"line\",\"title\":\"Chart Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}. Valid types: line, bar, pie, doughnut. Do not add comments inside JSON.\n4. Tables: Use Markdown tables ONLY when genuinely needed (such as comparing multiple items, statistical data, or multi-attribute schedules). Do NOT use tables for simple answers or casual chat.\n5. Formatting: Write math and chemistry symbols directly in Unicode (like π, √, x², H₂O) without $ signs.";
 
-      const history = [{ role: "user", parts: [{ text: rules }] }, { role: "model", parts: [{ text: "Understood! Ready to assist in " + selectedLangName + "." }] }];
-      targetChat.messages.slice(-6, -1).forEach((m) => { if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }); });
+      const history = [];
+      targetChat.messages.slice(-8, -1).forEach((m) => { if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }); });
       const parts = [{ text: userText }];
       const ytMatch = userText.match(/(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
       if (ytMatch && ytMatch[1]) parts.push({ file_data: { file_uri: ytMatch[1] } });
@@ -545,7 +651,11 @@ async function handleSend(rawText) {
       for (let i = 0; i < MODEL_LIST.length; i++) {
         const res = await fetch(getModelUrl(MODEL_LIST[i]), {
           method: "POST", signal, headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: history, generationConfig: { maxOutputTokens: 8192, temperature: currentAttachments.length > 0 ? 0.4 : 0.7 } })
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: rules }] },
+            contents: history,
+            generationConfig: { maxOutputTokens: 8192, temperature: currentAttachments.length > 0 ? 0.4 : 0.7 }
+          })
         });
         const data = await res.json();
         if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) { reply = data.candidates[0].content.parts[0].text; break; }
