@@ -101,6 +101,15 @@ let attachedFiles = [], openDropdownId = null, videoTooltipTimer = null, toastTi
 
 function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key; }
 
+function detectUserLanguage(text) {
+  if (!text) return null;
+  if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(text)) return "ja";
+  if (/[\u0600-\u06FF]/.test(text)) return "ar";
+  if (/[éèêëàâîïôùûüçœ]|\b(bonjour|salut|merci|comment|pourquoi|avec|dans|est|les|des|une|je|tu|il|nous|vous)\b/i.test(text)) return "fr";
+  if (/[a-zA-Z]{3,}/.test(text)) return "en";
+  return null;
+}
+
 
 const sidebarEl = document.getElementById("sidebar");
 const sidebarOverlay = document.getElementById("sidebarOverlay");
@@ -147,7 +156,7 @@ function applyThemeMode(mode) {
   applyAccentColor(currentAccent);
 }
 
-function applyLanguage(lang) {
+function applyLanguage(lang, skipRender) {
   if (!I18N[lang]) return;
   currentLang = lang;
   localStorage.setItem("lai_lang", lang);
@@ -162,8 +171,7 @@ function applyLanguage(lang) {
   });
   promptInput.placeholder = isDrawMode ? t("drawPlaceholder") : t("askPlaceholder");
   document.querySelectorAll(".lang-choice-btn").forEach((btn) => btn.classList.toggle("active", btn.getAttribute("data-lang") === lang));
-  renderSidebar();
-  renderMessages();
+  if (!skipRender) { renderSidebar(); renderMessages(); }
 }
 
 
@@ -209,7 +217,7 @@ function openCustomModal({ title, desc, showInput, defaultValue, isDanger, onCon
   const close = () => modal.classList.add("hide");
   document.getElementById("modalCancelBtn").onclick = close;
   modal.onclick = (e) => { if (e.target === modal) close(); };
-  confirmBtn.onclick = () => { close(); onConfirm(showInput ? mInput.value.trim() : true); };
+  confirmBtn.onclick = () => { close(); if (onConfirm) onConfirm(showInput ? mInput.value.trim() : true); };
 }
 
 function collapseSidebarOutside() {
@@ -341,7 +349,8 @@ function cleanScientificText(txt) {
 }
 
 function parseText(txt) {
-  const cleaned = cleanScientificText(txt);
+  let cleaned = cleanScientificText(txt);
+  cleaned = cleaned.replace(/==([^=]+)==/g, '<mark style="background:var(--theme-accent-soft); color:var(--theme-accent); padding:1px 6px; border-radius:6px; font-weight:700;">$1</mark>');
   if (typeof marked !== "undefined") {
     marked.setOptions({ gfm: true, breaks: true });
     return marked.parse(cleaned).replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
@@ -391,31 +400,24 @@ function renderInteractiveCharts(containerEl) {
         });
       } else {
         const ctx = canvas.getContext("2d");
-        const labels = cfg.labels || [];
-        const ds = (cfg.datasets && cfg.datasets[0]) || { data: [] };
-        const vals = (ds.data || []).map(Number);
-        const padL = 48, padR = 20, padT = 36, padB = 34;
-        const w = canvas.width - padL - padR, h = canvas.height - padT - padB;
-        const minV = Math.min(0, ...vals), maxV = Math.max(1, ...vals);
-        const range = (maxV - minV) || 1;
-
+        const labels = cfg.labels || [], ds = (cfg.datasets && cfg.datasets[0]) || { data: [] }, vals = (ds.data || []).map(Number);
+        const padL = 48, padR = 20, padT = 36, padB = 34, w = canvas.width - padL - padR, h = canvas.height - padT - padB;
+        const minV = Math.min(0, ...vals), maxV = Math.max(1, ...vals), range = (maxV - minV) || 1;
         ctx.fillStyle = textCol; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
         if (cfg.title) ctx.fillText(cfg.title, canvas.width / 2, 20);
         ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
         for (let g = 0; g <= 4; g++) {
           const gy = padT + (h * g) / 4;
           ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + w, gy); ctx.stroke();
-          const vLabel = (maxV - (range * g) / 4).toFixed(1).replace(/\.0$/, "");
           ctx.fillStyle = textCol; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
-          ctx.fillText(vLabel, padL - 6, gy + 4);
+          ctx.fillText((maxV - (range * g) / 4).toFixed(1).replace(/\.0$/, ""), padL - 6, gy + 4);
         }
         const stepX = vals.length > 1 ? w / (vals.length - 1) : w / 2;
         if (cfg.type === "bar") {
           const bw = Math.min(36, (w / Math.max(1, vals.length)) * 0.6);
           vals.forEach((v, i) => {
             const x = padL + (w / vals.length) * i + (w / vals.length - bw) / 2;
-            const y = padT + h - ((v - minV) / range) * h;
-            const y0 = padT + h - ((0 - minV) / range) * h;
+            const y = padT + h - ((v - minV) / range) * h, y0 = padT + h - ((0 - minV) / range) * h;
             ctx.fillStyle = palette[i % palette.length];
             ctx.fillRect(x, Math.min(y, y0), bw, Math.abs(y0 - y) || 2);
             ctx.fillStyle = textCol; ctx.textAlign = "center";
@@ -424,14 +426,12 @@ function renderInteractiveCharts(containerEl) {
         } else {
           ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.beginPath();
           vals.forEach((v, i) => {
-            const x = padL + i * stepX;
-            const y = padT + h - ((v - minV) / range) * h;
+            const x = padL + i * stepX, y = padT + h - ((v - minV) / range) * h;
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           });
           ctx.stroke();
           vals.forEach((v, i) => {
-            const x = padL + i * stepX;
-            const y = padT + h - ((v - minV) / range) * h;
+            const x = padL + i * stepX, y = padT + h - ((v - minV) / range) * h;
             ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = textCol; ctx.textAlign = "center";
             if (labels[i] !== undefined) ctx.fillText(String(labels[i]), x, padT + h + 18);
@@ -607,6 +607,10 @@ async function generateAndShowImage(promptEn, label, chat) {
 async function handleSend(rawText) {
   const text = (rawText || "").trim();
   if ((!text && attachedFiles.length === 0) || thinkingChatId !== null) return;
+
+  const detectedLang = detectUserLanguage(text);
+  if (detectedLang && detectedLang !== currentLang) applyLanguage(detectedLang, true);
+
   const isDirectImg = isDrawMode && attachedFiles.length === 0;
   if (isDirectImg && lastImageCreatedAt > 0) {
     const elapsedSec = Math.floor((Date.now() - lastImageCreatedAt) / 1000);
@@ -637,7 +641,7 @@ async function handleSend(rawText) {
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Language: Respond in " + selectedLangName + " with proper grammar and punctuation.\n2. Built-in Web Image Fetcher: You HAVE a built-in live image viewer! Whenever the user asks for photos/images of real things (animals, people, landmarks, objects, nature) OR when explaining them, NEVER say you cannot fetch or show images. Instead, output 1 to 7 tags in this exact format: [WIKI_IMG: Exact English Wikipedia Title] (for example: [WIKI_IMG: Crocodile]). The system automatically renders them as real photos.\n3. Interactive Charts: When the user asks to plot a mathematical function (like f(x)), curve, bar chart, or pie chart, output a valid JSON code block wrapped in ```chart and ``` with exact structure: {\"type\":\"line\",\"title\":\"Chart Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}. Valid types: line, bar, pie, doughnut. Do not add comments inside JSON.\n4. Tables: Use Markdown tables ONLY when genuinely needed (such as comparing multiple items, statistical data, or multi-attribute schedules). Do NOT use tables for simple answers or casual chat.\n5. Formatting: Write math and chemistry symbols directly in Unicode (like π, √, x², H₂O) without $ signs.";
+      const rules = "You are L2.1-Plus (L.ai), an exceptionally smart, friendly, and perceptive AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nCore Personality & Style:\n1. Smart Comprehension: Understand the user's true intent effortlessly even if they write with typos, slang, or broken grammar, and respond naturally in " + selectedLangName + ".\n2. Balanced Medium Length: Keep responses clear, focused, and medium-length (neither overly long/wordy nor too brief). Start directly with the core answer without filler intros.\n3. Visual Highlighting: Use ==keyword== to highlight 1 to 3 key terms or core conclusions in color, and use bold (**text**) or <u>underlined</u> text for structure.\n4. Built-in Live Web Images: You HAVE a built-in real image viewer! Whenever the user asks for photos/images of real things (animals, people, landmarks, objects, nature) OR when explaining them, NEVER apologize or say you cannot show images. Output 1 to 7 tags in this exact format: [WIKI_IMG: Exact English Wikipedia Title] (e.g. [WIKI_IMG: Nile crocodile]).\n5. Interactive Charts: When asked to plot a function (like f(x)), curve, bar chart, or pie chart, output a valid JSON block wrapped in ```chart and ``` with exact structure: {\"type\":\"line\",\"title\":\"Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}.\n6. Tables & Math: Use Markdown tables ONLY when comparing items or showing structured data. Write math/science symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
 
       const history = [];
       targetChat.messages.slice(-8, -1).forEach((m) => { if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }); });
@@ -674,6 +678,7 @@ async function handleSend(rawText) {
   }
 }
 
+
 if (promptForm) promptForm.onsubmit = (e) => { e.preventDefault(); if (thinkingChatId === null) handleSend(promptInput.value); };
 
 applyThemeMode(currentMode);
@@ -702,4 +707,51 @@ applyLanguage(currentLang);
     }
   };
   img.src = "assets/logo.png?v=30";
+})();
+
+(function initSmartAppInstaller() {
+  const installBtn = document.getElementById("installAppBtn");
+  const installIcon = document.getElementById("installAppIcon");
+  const installLabel = document.getElementById("installAppLabel");
+  if (!installBtn) return;
+
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  const isAndroid = /Android/i.test(ua);
+  const isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
+
+  if (isMobile) {
+    if (installIcon) installIcon.className = "bx bx-mobile-alt";
+    if (installLabel) installLabel.innerText = currentLang === "ar" ? "تثبيت للهاتف" : "Install App";
+  } else {
+    if (installIcon) installIcon.className = "bx bx-desktop";
+    if (installLabel) installLabel.innerText = currentLang === "ar" ? "تثبيت للكمبيوتر" : "Install for PC";
+  }
+
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
+  installBtn.onclick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") showAppToast(currentLang === "ar" ? "تم تثبيت تطبيق L2.1 بنجاح!" : "L2.1 App installed successfully!", false);
+      deferredPrompt = null;
+    } else if (isIOS) {
+      openCustomModal({
+        title: currentLang === "ar" ? "تثبيت التطبيق على iPhone / iPad" : "Install on iOS",
+        desc: currentLang === "ar" ? "اضغط على زر المشاركة (Share) في أسفل متصفح Safari ثم اختر (إضافة إلى الشاشة الرئيسية / Add to Home Screen)." : "Tap the Share icon in Safari and select 'Add to Home Screen'."
+      });
+    } else {
+      openCustomModal({
+        title: isMobile ? (currentLang === "ar" ? "تثبيت التطبيق على الهاتف" : "Install Mobile App") : (currentLang === "ar" ? "تثبيت التطبيق على الكمبيوتر (PC)" : "Install Desktop App"),
+        desc: isMobile
+          ? (currentLang === "ar" ? "اضغط على قائمة المتصفح (⋮) في الأعلى ثم اختر (تثبيت التطبيق / Install app) ليظهر كأيقونة مستقلة على هاتفك." : "Open browser menu (⋮) and tap 'Install app' to add it to your home screen.")
+          : (currentLang === "ar" ? "اضغط على أيقونة التثبيت (⊕) في شريط العنوان أعلى المتصفح (Chrome / Edge) لتثبيت L2.1 كبرنامج مستقل على سطح المكتب." : "Click the Install icon (⊕) in your browser's address bar to install L2.1 on your PC.")
+      });
+    }
+  };
 })();
