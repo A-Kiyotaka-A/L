@@ -1,84 +1,75 @@
-const ENCODED_API_KEY = "QVEuQWI4Uk42S0ZzZnJyVDA2TjdhY3hXSTdhbEdrazR0RTRIQ0Ffc09ELU9zYll0d21YS3c=";
-const d = ".";
-const API_BASE_URL = "https://generativelanguage" + d + "googleapis" + d + "com/v1beta/models";
-const MODEL_LIST = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
-
-function getModelUrl(modelName) {
-  return API_BASE_URL + "/" + modelName + ":generateContent?key=" + atob(ENCODED_API_KEY);
+/* إبراز حدود وخطوط الجداول بوضوح تام */
+.msg__bot-content table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  margin: 14px 0 !important;
+  font-size: 0.92rem;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  background: var(--bg-input);
 }
 
-const I18N = {
-  ar: {
-    dir: "rtl",
-    langName: "العربية",
-    settingsTitle: "الإعدادات",
-    themeSection: "المظهر والألوان",
-    darkMode: "الوضع الداكن",
-    lightMode: "الوضع المنير",
-    langSection: "اللغة",
-    newChat: "محادثة جديدة",
-    chatsCount: "المحادثات",
-    welcomeTitle: "كيف أساعدك؟",
-    askPlaceholder: "اسأل  L",
-    drawPlaceholder: "صف الصورة التي تريد إنشاءها...",
-    uploadMedia: "رفع مرفق (حتى 3)",
-    cameraCapture: "التقاط صورة بالكاميرا",
-    createImage: "إنشاء صورة",
-    createVideo: "إنشاء فيديو",
-    videoProMsg: "صناعة الفيديو تتطلب تصريح مطوّر (Pro)",
-    footerNote: "قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا",
-    thinkingDefault: "في التفكير...",
-    thinkingUnderstand: "فهم المطلوب وتحليل السياق...",
-    thinkingData: "تحليل المعطيات وبناء النتيجة...",
-    thinkingCode: "هيكلة المنطق والكود البرمجي...",
-    thinkingMedia: "فحص المرفقات واستخراج التفاصيل...",
-    drawing: "جاري صناعة الصورة...",
-    thoughtDone: "انتهى التفكير >",
-    cancel: "إلغاء",
-    confirm: "تأكيد",
-    renameTitle: "إعادة تسمية المحادثة",
-    deleteTitle: "حذف المحادثة",
-    deleteDesc: "هل أنت متأكد من رغبتك في حذف هذه المحادثة نهائياً؟",
-    maxChatsErr: "الحد الأقصى هو 3 محادثات! احذف محادثة أولاً.",
-    waitImgErr: "عليك انتظار {s} ثانية لإعادة إنشاء صورة",
-    stoppedMsg: "تم إيقاف الرد بناءً على طلبك."
-  },
-  en: {
-    dir: "ltr",
-    langName: "English",
-    settingsTitle: "Settings",
-    themeSection: "Theme & Colors",
-    darkMode: "Dark Mode",
-    lightMode: "Light Mode",
-    langSection: "Language",
-    newChat: "New Chat",
-    chatsCount: "Chats",
-    welcomeTitle: "How can I help you?",
-    askPlaceholder: "Ask  L",
-    drawPlaceholder: "Describe the image to create...",
-    uploadMedia: "Upload files (up to 3)",
-    cameraCapture: "Take photo with camera",
-    createImage: "Create image",
-    createVideo: "Create video",
-    videoProMsg: "Video generation requires Developer (Pro) access",
-    footerNote: "AI may occasionally produce inaccurate results",
-    thinkingDefault: "Thinking...",
-    thinkingUnderstand: "Understanding request...",
-    thinkingData: "Analyzing data & building result...",
-    thinkingCode: "Structuring code & logic...",
-    thinkingMedia: "Analyzing attachments...",
-    drawing: "Generating image...",
-    thoughtDone: "Thought process completed >",
-    cancel: "Cancel",
-    confirm: "Confirm",
-    renameTitle: "Rename Chat",
-    deleteTitle: "Delete Chat",
-    deleteDesc: "Are you sure you want to permanently delete this chat?",
-    maxChatsErr: "Maximum 3 chats allowed! Delete one first.",
-    waitImgErr: "Please wait {s}s before creating another image",
-    stoppedMsg: "Response stopped as requested."
-  }
-};
+body.light_mode .msg__bot-content table {
+  border-color: rgba(0, 0, 0, 0.25) !important;
+}
+
+.msg__bot-content th,
+.msg__bot-content td {
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  padding: 10px 14px !important;
+  text-align: start;
+}
+
+body.light_mode .msg__bot-content th,
+body.light_mode .msg__bot-content td {
+  border-color: rgba(0, 0, 0, 0.2) !important;
+}
+
+.msg__bot-content th {
+  background: var(--theme-accent-soft) !important;
+  color: var(--theme-accent) !important;
+  font-weight: 700 !important;
+}
+
+/* شبكة الصور التوضيحية الذكية (1 إلى 7 صور تتقلص تلقائيًا حسب العدد) */
+.wiki-gallery-grid {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  width: 100%;
+  max-width: 520px;
+}
+.wiki-gallery-grid.count-1 { grid-template-columns: 1fr; max-width: 240px; }
+.wiki-gallery-grid.count-1 img { height: 165px; }
+.wiki-gallery-grid.count-2 { grid-template-columns: repeat(2, 1fr); max-width: 360px; }
+.wiki-gallery-grid.count-2 img { height: 130px; }
+.wiki-gallery-grid.count-3 { grid-template-columns: repeat(3, 1fr); max-width: 440px; }
+.wiki-gallery-grid.count-3 img { height: 110px; }
+.wiki-gallery-grid.count-many { grid-template-columns: repeat(4, 1fr); max-width: 500px; }
+.wiki-gallery-grid.count-many img { height: 88px; }
+
+.wiki-thumb-item {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  cursor: zoom-in;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.wiki-thumb-item:hover { transform: scale(1.03); border-color: var(--theme-accent); }
+.wiki-thumb-item img { width: 100%; object-fit: cover; display: block; }
+.wiki-thumb-caption {
+  padding: 4px 6px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .wiki-gallery-grid.count-many { grid-template-columns: repeat(3, 1fr); }
+}
 
 
 I18N.fr = {
@@ -512,33 +503,42 @@ function cleanScientificText(txt) {
 
 function parseText(txt) {
   const cleaned = cleanScientificText(txt);
-  if (typeof marked !== "undefined") return marked.parse(cleaned).replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
+  if (typeof marked !== "undefined") {
+    marked.setOptions({ gfm: true, breaks: true });
+    return marked.parse(cleaned).replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
+  }
   return cleaned;
 }
 
 function renderInteractiveCharts(containerEl) {
   if (typeof Chart === "undefined") return;
-  containerEl.querySelectorAll("pre code.language-chart").forEach((codeEl) => {
+  containerEl.querySelectorAll("pre code").forEach((codeEl) => {
+    const raw = codeEl.innerText.trim();
+    const isChartLang = codeEl.className.includes("chart") || (raw.startsWith("{") && raw.includes('"datasets"') && raw.includes('"labels"'));
+    if (!isChartLang) return;
     try {
-      const cfg = JSON.parse(codeEl.innerText.trim());
+      const cfg = JSON.parse(raw);
       const pre = codeEl.parentElement;
       const wrap = document.createElement("div"); wrap.className = "chart-box-wrap";
       const canvas = document.createElement("canvas"); wrap.appendChild(canvas); pre.replaceWith(wrap);
+      const isLight = document.body.classList.contains("light_mode");
+      const textCol = isLight ? "#334155" : "#cbd5e1";
+      const gridCol = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)";
       const accent = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#60a5fa";
-      const palette = [accent, "#60a5fa", "#34d399", "#f87171", "#fbbf24", "#a78bfa", "#f472b6"];
+      const palette = [accent, "#3b82f6", "#10b981", "#ef4444", "#f59e0b", "#8b5cf6", "#ec4899"];
       (cfg.datasets || []).forEach((ds, i) => {
         if (!ds.borderColor) ds.borderColor = palette[i % palette.length];
-        if (!ds.backgroundColor) ds.backgroundColor = (cfg.type === "pie" || cfg.type === "doughnut") ? palette : palette[i % palette.length] + "33";
+        if (!ds.backgroundColor) ds.backgroundColor = (cfg.type === "pie" || cfg.type === "doughnut") ? palette : palette[i % palette.length] + "44";
         if (cfg.type === "line" && ds.tension === undefined) ds.tension = 0.35;
       });
       new Chart(canvas, {
         type: cfg.type || "line", data: { labels: cfg.labels || [], datasets: cfg.datasets || [] },
         options: {
           responsive: true,
-          plugins: { legend: { labels: { color: "#9ca3af" } }, title: { display: !!cfg.title, text: cfg.title || "", color: "#ffffff", font: { size: 14 } } },
+          plugins: { legend: { labels: { color: textCol } }, title: { display: !!cfg.title, text: cfg.title || "", color: textCol, font: { size: 14, weight: "bold" } } },
           scales: (cfg.type === "pie" || cfg.type === "doughnut") ? {} : {
-            x: { ticks: { color: "#9ca3af" }, grid: { color: "rgba(255,255,255,0.06)" } },
-            y: { ticks: { color: "#9ca3af" }, grid: { color: "rgba(255,255,255,0.06)" } }
+            x: { ticks: { color: textCol }, grid: { color: gridCol } },
+            y: { ticks: { color: textCol }, grid: { color: gridCol } }
           }
         }
       });
@@ -548,25 +548,42 @@ function renderInteractiveCharts(containerEl) {
 
 async function hydrateWikiImages(containerEl) {
   const matches = [...containerEl.innerHTML.matchAll(/\[WIKI_IMG:\s*([^\]]+)\]/g)];
-  for (const m of matches) {
+  if (matches.length === 0) return;
+
+  const limited = matches.slice(0, 7);
+  matches.forEach((m) => { containerEl.innerHTML = containerEl.innerHTML.replace(m[0], ""); });
+
+  const fetchedItems = [];
+  for (const m of limited) {
     const query = m[1].trim();
-    let rep = "";
     try {
-      const url = "https://en" + d + "wikipedia" + d + "org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(query) + "&gsrlimit=1&prop=pageimages&pithumbsize=640&format=json&origin=*";
+      const url = "https://en" + d + "wikipedia" + d + "org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(query) + "&gsrlimit=1&prop=pageimages&pithumbsize=500&format=json&origin=*";
       const data = await (await fetch(url)).json();
       const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-      if (pages[0]?.thumbnail?.source) rep = '<div class="wiki-inline-card"><img src="' + pages[0].thumbnail.source + '" alt="' + query + '" /><div class="wiki-inline-caption">' + query + '</div></div>';
+      if (pages[0]?.thumbnail?.source) fetchedItems.push({ src: pages[0].thumbnail.source, title: query });
     } catch (e) {}
-    containerEl.innerHTML = containerEl.innerHTML.replace(m[0], rep);
   }
+
+  if (fetchedItems.length === 0) return;
+  const count = fetchedItems.length;
+  const sizeClass = count === 1 ? "count-1" : count === 2 ? "count-2" : count === 3 ? "count-3" : "count-many";
+  const gallery = document.createElement("div");
+  gallery.className = "wiki-gallery-grid " + sizeClass;
+
+  fetchedItems.forEach((item) => {
+    const card = document.createElement("div");
+    card.className = "wiki-thumb-item";
+    card.innerHTML = '<img src="' + item.src + '" alt="' + item.title + '" /><div class="wiki-thumb-caption">' + item.title + '</div>';
+    card.onclick = () => openImageStudio(item.src);
+    gallery.appendChild(card);
+  });
+  containerEl.prepend(gallery);
 }
-
-
 
 
 function enhanceCodeBlocks() {
   document.querySelectorAll("pre").forEach((pre) => {
-    if (pre.querySelector(".code-copy-header") || pre.querySelector("code.language-chart")) return;
+    if (pre.querySelector(".code-copy-header") || pre.querySelector("code.language-chart") || pre.innerText.includes('"datasets"')) return;
     const codeEl = pre.querySelector("code");
     if (!codeEl) return;
     const lang = [...codeEl.classList].find(c => c.startsWith("language-"))?.replace("language-", "") || "Code";
@@ -802,7 +819,7 @@ async function handleSend(rawText) {
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Language: Respond in " + selectedLangName + " with proper grammar and punctuation.\n2. Interactive Charts: When the user asks to plot a mathematical function (like f(x)), curve, bar chart, or pie chart, output a valid JSON block wrapped in ```chart ... ``` with structure: {\"type\":\"line|bar|pie|doughnut\",\"title\":\"Chart Title\",\"labels\":[\"x1\",\"x2\"],\"datasets\":[{\"label\":\"Series\",\"data\":[10,20]}]}. Calculate accurate points.\n3. Real-World Visuals: When explaining real people, landmarks, animals, or scientific objects that benefit from a real photo, include [WIKI_IMG: Exact English Wikipedia Search Term] on its own line.\n4. Tables & Formatting: Use clean Markdown tables for comparisons and structured data. Write math/science symbols directly without $ signs.";
+      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Language: Respond in " + selectedLangName + " with proper grammar and punctuation.\n2. Interactive Charts: When the user asks to plot a mathematical function (like f(x)), curve, bar chart, or pie chart, output ONLY a valid JSON code block wrapped in ```chart ... ``` with exact structure: {\"type\":\"line\",\"title\":\"Chart Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}. Type can be line, bar, pie, or doughnut.\n3. Real-World Visuals: When explaining real people, landmarks, animals, or scientific objects, include up to 4 tags like [WIKI_IMG: Exact English Wikipedia Search Term] on separate lines.\n4. Tables & Formatting: Always use clean Markdown tables (with | header | and | --- |) for comparisons and structured data. Write math/science symbols directly without $ signs.";
 
       const history = [{ role: "user", parts: [{ text: rules }] }, { role: "model", parts: [{ text: "Understood! Ready to assist in " + selectedLangName + "." }] }];
       targetChat.messages.slice(-6, -1).forEach((m) => {
