@@ -562,6 +562,8 @@ async function hydrateWikiImages(containerEl) {
 }
 
 
+
+
 function enhanceCodeBlocks() {
   document.querySelectorAll("pre").forEach((pre) => {
     if (pre.querySelector(".code-copy-header") || pre.querySelector("code.language-chart")) return;
