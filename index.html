@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=15" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=16" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -27,18 +27,10 @@
     </script>
   </head>
   <body>
-    <div class="starfield" aria-hidden="true">
-      <span class="sparkle s1"></span>
-      <span class="sparkle s2"></span>
-      <span class="sparkle s3"></span>
-      <span class="sparkle s4"></span>
-      <span class="sparkle s5"></span>
-      <span class="sparkle s6"></span>
-      <span class="sparkle s7"></span>
-      <span class="sparkle s8"></span>
-    </div>
-
     <div class="app-layout">
+      <!-- طبقة تغطية لإغلاق القائمة الجانبية عند الضغط خارجها -->
+      <div class="sidebar-overlay hide" id="sidebarOverlay"></div>
+
       <aside class="sidebar" id="sidebar">
         <div class="sidebar__top">
           <div class="sidebar__header">
@@ -81,7 +73,7 @@
             <main class="main-area">
         <header class="topbar">
           <button type="button" class="icon-btn mobile-menu-btn" id="openSidebarMobile" title="القائمة"><i class="bx bx-menu"></i></button>
-          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Vision &amp; Studio</div>
+          <div class="model-pill" dir="ltr">L.ai <span class="neon-dot"></span> Studio</div>
         </header>
 
         <section class="welcome-screen" id="welcomeScreen">
@@ -89,13 +81,14 @@
             <div class="welcome-orb">
               <img src="assets/logo.png" alt="L.ai" />
             </div>
-            <h1 class="welcome-title">من أين نبدأ؟</h1>
+            <h1 class="welcome-title">كيف أساعدك؟</h1>
           </div>
         </section>
 
         <section class="chat-messages hide" id="chatMessages"></section>
 
         <footer class="input-dock">
+          <!-- معاينة الملف المرفق -->
           <div id="mediaPreviewBar" class="preview-bar hide">
             <img id="previewThumb" src="" alt="Preview" />
             <span id="previewLabel">🖼️ ملف جاهز للإرسال والتحليل</span>
@@ -103,34 +96,62 @@
           </div>
 
           <form class="prompt-box" id="promptForm">
+            <!-- مدخلات الملفات والكاميرا المخفية -->
             <input type="file" id="mediaUploadInput" accept="image/*,video/mp4,video/webm" class="hide" />
-            <button type="button" class="prompt-action-btn" id="attachMediaBtn" title="رفع صورة أو فيديو قصير لتحليله">
-              <i class="bx bx-plus"></i>
-            </button>
+            <input type="file" id="cameraCaptureInput" accept="image/*" capture="environment" class="hide" />
+
+            <!-- زر + مع القائمة المنبثقة -->
+            <div class="plus-menu-wrapper">
+              <button type="button" class="prompt-action-btn plus-btn" id="plusMenuBtn" title="المزيد من الأدوات">
+                <i class="bx bx-plus"></i>
+              </button>
+
+              <!-- قائمة + المنبثقة (مثل Qwen) -->
+              <div class="plus-dropdown hide" id="plusDropdown">
+                <button type="button" class="plus-item" id="optUploadMedia">
+                  <i class="bx bx-paperclip"></i>
+                  <span>رفع مرفق</span>
+                </button>
+                <button type="button" class="plus-item mobile-only-opt" id="optCameraCapture">
+                  <i class="bx bx-camera"></i>
+                  <span>التقاط صورة بالكاميرا</span>
+                </button>
+                <button type="button" class="plus-item" id="optCreateImage">
+                  <i class="bx bx-image-add"></i>
+                  <span>إنشاء صورة</span>
+                </button>
+                <button type="button" class="plus-item" id="optCreateVideo">
+                  <i class="bx bx-video-plus"></i>
+                  <span>إنشاء فيديو</span>
+                  <span class="pro-tag">Pro</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- الشارة الزرقاء عند تفعيل إنشاء صورة (مثل الصورة الثانية) -->
+            <div class="active-mode-chip hide" id="imageModeChip">
+              <i class="bx bx-image-alt"></i>
+              <span>إنشاء صورة</span>
+              <button type="button" id="closeImageModeBtn" title="إلغاء وضع الصور">✕</button>
+            </div>
 
             <input
               type="text"
               id="promptInput"
-              placeholder="اسأل، ارفع صورة/فيديو (+), أو فعّل أيقونة الرسم..."
+              placeholder="اسأل L"
               autocomplete="off"
             />
 
-            <button type="button" class="prompt-action-btn img-toggle-btn" id="toggleDrawModeBtn" title="تفعيل / إلغاء وضع صناعة الصور">
-              <i class="bx bx-image-add"></i>
-            </button>
-
+            <!-- بطاقة تنبيه الفيديو Pro العائمة -->
             <div style="position: relative; display: flex; align-items: center;">
               <div id="videoTooltip" class="feature-tooltip hide">
                 🔒 ميزة صناعة الفيديو تتطلب <strong>تصريح مطوّر (Pro)</strong>
               </div>
-              <button type="button" class="prompt-action-btn img-toggle-btn" id="toggleVideoModeBtn" title="صناعة فيديو (Pro)">
-                <i class="bx bx-video-plus"></i>
+              <!-- زر الإرسال / الإيقاف -->
+              <button type="submit" class="prompt-send-btn" id="sendBtn" title="إرسال">
+                <i class="bx bx-up-arrow-alt" id="sendBtnIcon"></i>
               </button>
             </div>
-
-            <button type="submit" class="prompt-send-btn" id="sendBtn" title="إرسال">
-              <i class="bx bx-up-arrow-alt"></i>
-            </button>
           </form>
 
           <p class="footer-note">
