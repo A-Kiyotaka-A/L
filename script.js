@@ -1,147 +1,81 @@
-/* إبراز حدود وخطوط الجداول بوضوح تام */
-.msg__bot-content table {
-  width: 100% !important;
-  border-collapse: collapse !important;
-  margin: 14px 0 !important;
-  font-size: 0.92rem;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  background: var(--bg-input);
+const ENCODED_API_KEY = "QVEuQWI4Uk42S0ZzZnJyVDA2TjdhY3hXSTdhbEdrazR0RTRIQ0Ffc09ELU9zYll0d21YS3c=";
+const d = ".";
+const API_BASE_URL = "https://generativelanguage" + d + "googleapis" + d + "com/v1beta/models";
+const MODEL_LIST = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+
+function getModelUrl(modelName) {
+  return API_BASE_URL + "/" + modelName + ":generateContent?key=" + atob(ENCODED_API_KEY);
 }
 
-body.light_mode .msg__bot-content table {
-  border-color: rgba(0, 0, 0, 0.25) !important;
-}
-
-.msg__bot-content th,
-.msg__bot-content td {
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  padding: 10px 14px !important;
-  text-align: start;
-}
-
-body.light_mode .msg__bot-content th,
-body.light_mode .msg__bot-content td {
-  border-color: rgba(0, 0, 0, 0.2) !important;
-}
-
-.msg__bot-content th {
-  background: var(--theme-accent-soft) !important;
-  color: var(--theme-accent) !important;
-  font-weight: 700 !important;
-}
-
-/* شبكة الصور التوضيحية الذكية (1 إلى 7 صور تتقلص تلقائيًا حسب العدد) */
-.wiki-gallery-grid {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0;
-  width: 100%;
-  max-width: 520px;
-}
-.wiki-gallery-grid.count-1 { grid-template-columns: 1fr; max-width: 240px; }
-.wiki-gallery-grid.count-1 img { height: 165px; }
-.wiki-gallery-grid.count-2 { grid-template-columns: repeat(2, 1fr); max-width: 360px; }
-.wiki-gallery-grid.count-2 img { height: 130px; }
-.wiki-gallery-grid.count-3 { grid-template-columns: repeat(3, 1fr); max-width: 440px; }
-.wiki-gallery-grid.count-3 img { height: 110px; }
-.wiki-gallery-grid.count-many { grid-template-columns: repeat(4, 1fr); max-width: 500px; }
-.wiki-gallery-grid.count-many img { height: 88px; }
-
-.wiki-thumb-item {
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid var(--border-color);
-  background: var(--bg-input);
-  cursor: zoom-in;
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-.wiki-thumb-item:hover { transform: scale(1.03); border-color: var(--theme-accent); }
-.wiki-thumb-item img { width: 100%; object-fit: cover; display: block; }
-.wiki-thumb-caption {
-  padding: 4px 6px;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-}
-
-@media (max-width: 820px) {
-  .wiki-gallery-grid.count-many { grid-template-columns: repeat(3, 1fr); }
-}
-
-
-I18N.fr = {
-  dir: "ltr",
-  langName: "Français",
-  settingsTitle: "Paramètres",
-  themeSection: "Thème et Couleurs",
-  darkMode: "Mode Sombre",
-  lightMode: "Mode Clair",
-  langSection: "Langue",
-  newChat: "Nouvelle discussion",
-  chatsCount: "Discussions",
-  welcomeTitle: "Comment puis-je vous aider ?",
-  askPlaceholder: "Demander à  L",
-  drawPlaceholder: "Décrivez l'image à créer...",
-  uploadMedia: "Joindre fichiers (max 3)",
-  cameraCapture: "Prendre une photo",
-  createImage: "Créer une image",
-  createVideo: "Créer une vidéo",
-  videoProMsg: "La création vidéo nécessite un accès Développeur (Pro)",
-  footerNote: "L'IA peut parfois donner des résultats inexacts",
-  thinkingDefault: "Réflexion...",
-  thinkingUnderstand: "Compréhension de la demande...",
-  thinkingData: "Analyse des données...",
-  thinkingCode: "Structuration du code...",
-  thinkingMedia: "Analyse des pièces jointes...",
-  drawing: "Création de l'image...",
-  thoughtDone: "Réflexion terminée >",
-  cancel: "Annuler",
-  confirm: "Confirmer",
-  renameTitle: "Renommer la discussion",
-  deleteTitle: "Supprimer la discussion",
-  deleteDesc: "Voulez-vous vraiment supprimer définitivement cette discussion ?",
-  maxChatsErr: "Maximum 3 discussions autorisées ! Supprimez-en une d'abord.",
-  waitImgErr: "Veuillez attendre {s}s avant de créer une nouvelle image",
-  stoppedMsg: "Réponse arrêtée à votre demande."
-};
-
-I18N.ja = {
-  dir: "ltr",
-  langName: "日本語",
-  settingsTitle: "設定",
-  themeSection: "テーマとカラー",
-  darkMode: "ダークモード",
-  lightMode: "ライトモード",
-  langSection: "言語",
-  newChat: "新しいチャット",
-  chatsCount: "チャット履歴",
-  welcomeTitle: "どのようなご用件でしょうか？",
-  askPlaceholder: "L  に質問する",
-  drawPlaceholder: "作成したい画像の説明を入力...",
-  uploadMedia: "ファイルを添付 (最大3つ)",
-  cameraCapture: "カメラで撮影",
-  createImage: "画像を作成",
-  createVideo: "動画を作成",
-  videoProMsg: "動画生成には開発者 (Pro) 権限が必要です",
-  footerNote: "AIは不正確な情報を表示することがあります",
-  thinkingDefault: "思考中...",
-  thinkingUnderstand: "リクエストを解析中...",
-  thinkingData: "データ分析中...",
-  thinkingCode: "コード設計中...",
-  thinkingMedia: "添付ファイルを解析中...",
-  drawing: "画像を生成中...",
-  thoughtDone: "思考完了 >",
-  cancel: "キャンセル",
-  confirm: "確認",
-  renameTitle: "チャット名の変更",
-  deleteTitle: "チャットの削除",
-  deleteDesc: "このチャットを完全に削除してもよろしいですか？",
-  maxChatsErr: "チャットは最大3つまでです！先に1つ削除してください。",
-  waitImgErr: "次の画像を生成するまで {s} 秒お待ちください",
-  stoppedMsg: "リクエストにより応答を停止しました。"
+const I18N = {
+  ar: {
+    dir: "rtl", langName: "العربية", settingsTitle: "الإعدادات", themeSection: "المظهر والألوان",
+    darkMode: "الوضع الداكن", lightMode: "الوضع المنير", langSection: "اللغة", newChat: "محادثة جديدة",
+    chatsCount: "المحادثات", welcomeTitle: "كيف أساعدك؟", askPlaceholder: "اسأل  L",
+    drawPlaceholder: "صف الصورة التي تريد إنشاءها...", uploadMedia: "رفع مرفق (حتى 3)",
+    cameraCapture: "التقاط صورة بالكاميرا", createImage: "إنشاء صورة", createVideo: "إنشاء فيديو",
+    videoProMsg: "صناعة الفيديو تتطلب تصريح مطوّر (Pro)",
+    footerNote: "قد يعطي الذكاء الاصطناعي نتائج غير دقيقة أحيانًا",
+    thinkingDefault: "في التفكير...", thinkingUnderstand: "فهم المطلوب وتحليل السياق...",
+    thinkingData: "تحليل المعطيات وبناء النتيجة...", thinkingCode: "هيكلة المنطق والكود البرمجي...",
+    thinkingMedia: "فحص المرفقات واستخراج التفاصيل...", drawing: "جاري صناعة الصورة...",
+    thoughtDone: "انتهى التفكير >", cancel: "إلغاء", confirm: "تأكيد",
+    renameTitle: "إعادة تسمية المحادثة", deleteTitle: "حذف المحادثة",
+    deleteDesc: "هل أنت متأكد من رغبتك في حذف هذه المحادثة نهائياً؟",
+    maxChatsErr: "الحد الأقصى هو 3 محادثات! احذف محادثة أولاً.",
+    waitImgErr: "عليك انتظار {s} ثانية لإعادة إنشاء صورة", stoppedMsg: "تم إيقاف الرد بناءً على طلبك."
+  },
+  en: {
+    dir: "ltr", langName: "English", settingsTitle: "Settings", themeSection: "Theme & Colors",
+    darkMode: "Dark Mode", lightMode: "Light Mode", langSection: "Language", newChat: "New Chat",
+    chatsCount: "Chats", welcomeTitle: "How can I help you?", askPlaceholder: "Ask  L",
+    drawPlaceholder: "Describe the image to create...", uploadMedia: "Upload files (up to 3)",
+    cameraCapture: "Take photo with camera", createImage: "Create image", createVideo: "Create video",
+    videoProMsg: "Video generation requires Developer (Pro) access",
+    footerNote: "AI may occasionally produce inaccurate results",
+    thinkingDefault: "Thinking...", thinkingUnderstand: "Understanding request...",
+    thinkingData: "Analyzing data & building result...", thinkingCode: "Structuring code & logic...",
+    thinkingMedia: "Analyzing attachments...", drawing: "Generating image...",
+    thoughtDone: "Thought process completed >", cancel: "Cancel", confirm: "Confirm",
+    renameTitle: "Rename Chat", deleteTitle: "Delete Chat",
+    deleteDesc: "Are you sure you want to permanently delete this chat?",
+    maxChatsErr: "Maximum 3 chats allowed! Delete one first.",
+    waitImgErr: "Please wait {s}s before creating another image", stoppedMsg: "Response stopped as requested."
+  },
+  fr: {
+    dir: "ltr", langName: "Français", settingsTitle: "Paramètres", themeSection: "Thème et Couleurs",
+    darkMode: "Mode Sombre", lightMode: "Mode Clair", langSection: "Langue", newChat: "Nouvelle discussion",
+    chatsCount: "Discussions", welcomeTitle: "Comment puis-je vous aider ?", askPlaceholder: "Demander à  L",
+    drawPlaceholder: "Décrivez l'image à créer...", uploadMedia: "Joindre fichiers (max 3)",
+    cameraCapture: "Prendre une photo", createImage: "Créer une image", createVideo: "Créer une vidéo",
+    videoProMsg: "La création vidéo nécessite un accès Développeur (Pro)",
+    footerNote: "L'IA peut parfois donner des résultats inexacts",
+    thinkingDefault: "Réflexion...", thinkingUnderstand: "Compréhension de la demande...",
+    thinkingData: "Analyse des données...", thinkingCode: "Structuration du code...",
+    thinkingMedia: "Analyse des pièces jointes...", drawing: "Création de l'image...",
+    thoughtDone: "Réflexion terminée >", cancel: "Annuler", confirm: "Confirmer",
+    renameTitle: "Renommer la discussion", deleteTitle: "Supprimer la discussion",
+    deleteDesc: "Voulez-vous vraiment supprimer définitivement cette discussion ?",
+    maxChatsErr: "Maximum 3 discussions autorisées ! Supprimez-en une d'abord.",
+    waitImgErr: "Veuillez attendre {s}s avant de créer une nouvelle image", stoppedMsg: "Réponse arrêtée à votre demande."
+  },
+  ja: {
+    dir: "ltr", langName: "日本語", settingsTitle: "設定", themeSection: "テーマとカラー",
+    darkMode: "ダークモード", lightMode: "ライトモード", langSection: "言語", newChat: "新しいチャット",
+    chatsCount: "チャット履歴", welcomeTitle: "どのようなご用件でしょうか？", askPlaceholder: "L  に質問する",
+    drawPlaceholder: "作成したい画像の説明を入力...", uploadMedia: "ファイルを添付 (最大3つ)",
+    cameraCapture: "カメラで撮影", createImage: "画像を作成", createVideo: "動画を作成",
+    videoProMsg: "動画生成には開発者 (Pro) 権限が必要です",
+    footerNote: "AIは不正確な情報を表示することがあります",
+    thinkingDefault: "思考中...", thinkingUnderstand: "リクエストを解析中...",
+    thinkingData: "データ分析中...", thinkingCode: "コード設計中...",
+    thinkingMedia: "添付ファイルを解析中...", drawing: "画像を生成中...",
+    thoughtDone: "思考完了 >", cancel: "キャンセル", confirm: "確認",
+    renameTitle: "チャット名の変更", deleteTitle: "チャットの削除",
+    deleteDesc: "このチャットを完全に削除してもよろしいですか？",
+    maxChatsErr: "チャットは最大3つまでです！先に1つ削除してください。",
+    waitImgErr: "次の画像を生成するまで {s} 秒お待ちください", stoppedMsg: "リクエストにより応答を停止しました。"
+  }
 };
 
 const SOFT_ACCENTS = [
@@ -155,20 +89,12 @@ let currentLang = localStorage.getItem("lai_lang") || "ar";
 if (!I18N[currentLang]) currentLang = "ar";
 let currentAccent = localStorage.getItem("lai_accent") || "#ffffff";
 let currentMode = localStorage.getItem("lai_theme") || "dark";
-
 let chats = JSON.parse(localStorage.getItem("lai_dynamic_chats")) || [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
 if (!Array.isArray(chats) || chats.length === 0) chats = [{ id: Date.now(), title: "محادثة جديدة", messages: [] }];
 let activeChatId = chats[0].id;
-let isDrawMode = false;
-let thinkingChatId = null;
-let currentAbortController = null;
+let isDrawMode = false, thinkingChatId = null, currentAbortController = null;
 let lastImageCreatedAt = Number(localStorage.getItem("lai_last_img_ts")) || 0;
-
-let attachedFiles = [];
-let openDropdownId = null;
-let videoTooltipTimer = null;
-let toastTimer = null;
-let thinkingPhaseTimer = null;
+let attachedFiles = [], openDropdownId = null, videoTooltipTimer = null, toastTimer = null, thinkingPhaseTimer = null;
 
 function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key; }
 
@@ -206,9 +132,7 @@ function applyAccentColor(hex) {
   document.documentElement.style.setProperty("--theme-accent", effectiveHex);
   document.documentElement.style.setProperty("--theme-accent-contrast", currentMode === "light" ? "#ffffff" : "#0f0f0f");
   document.documentElement.style.setProperty("--theme-accent-soft", effectiveHex + "26");
-  document.querySelectorAll(".swatch-circle").forEach((el) => {
-    el.classList.toggle("active", el.getAttribute("data-color") === hex);
-  });
+  document.querySelectorAll(".swatch-circle").forEach((el) => el.classList.toggle("active", el.getAttribute("data-color") === hex));
 }
 
 function applyThemeMode(mode) {
@@ -227,20 +151,14 @@ function applyLanguage(lang) {
   const dir = I18N[lang].dir;
   document.documentElement.lang = lang;
   document.documentElement.dir = dir;
-
   const toggleIcon = document.getElementById("toggleSidebarIcon");
   if (toggleIcon) toggleIcon.className = dir === "rtl" ? "bx bx-dock-right" : "bx bx-dock-left";
-
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     if (I18N[lang][key]) el.innerText = I18N[lang][key];
   });
-
   promptInput.placeholder = isDrawMode ? t("drawPlaceholder") : t("askPlaceholder");
-  document.querySelectorAll(".lang-choice-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-lang") === lang);
-  });
-
+  document.querySelectorAll(".lang-choice-btn").forEach((btn) => btn.classList.toggle("active", btn.getAttribute("data-lang") === lang));
   renderSidebar();
   renderMessages();
 }
@@ -259,18 +177,12 @@ if (swatchesGrid) {
 }
 
 const settingsModal = document.getElementById("settingsModal");
-document.getElementById("openSettingsBtn").onclick = () => {
-  if (window.innerWidth <= 820) collapseSidebarOutside();
-  settingsModal.classList.remove("hide");
-};
+document.getElementById("openSettingsBtn").onclick = () => { if (window.innerWidth <= 820) collapseSidebarOutside(); settingsModal.classList.remove("hide"); };
 document.getElementById("closeSettingsBtn").onclick = () => settingsModal.classList.add("hide");
 settingsModal.onclick = (e) => { if (e.target === settingsModal) settingsModal.classList.add("hide"); };
 document.getElementById("modeDarkBtn").onclick = () => applyThemeMode("dark");
 document.getElementById("modeLightBtn").onclick = () => applyThemeMode("light");
-document.querySelectorAll(".lang-choice-btn").forEach((btn) => {
-  btn.onclick = () => applyLanguage(btn.getAttribute("data-lang"));
-});
-
+document.querySelectorAll(".lang-choice-btn").forEach((btn) => { btn.onclick = () => applyLanguage(btn.getAttribute("data-lang")); });
 
 function showAppToast(msg, isError) {
   const toast = document.getElementById("appToast");
@@ -282,95 +194,54 @@ function showAppToast(msg, isError) {
 }
 
 function openCustomModal({ title, desc, showInput, defaultValue, isDanger, onConfirm }) {
-  const modal = document.getElementById("customModal");
-  const mTitle = document.getElementById("modalTitle");
-  const mDesc = document.getElementById("modalDesc");
-  const mInput = document.getElementById("modalInput");
-  const cancelBtn = document.getElementById("modalCancelBtn");
-  const confirmBtn = document.getElementById("modalConfirmBtn");
-
+  const modal = document.getElementById("customModal"), mTitle = document.getElementById("modalTitle"), mDesc = document.getElementById("modalDesc"), mInput = document.getElementById("modalInput");
   mTitle.innerText = title;
   if (desc) { mDesc.innerText = desc; mDesc.classList.remove("hide"); } else { mDesc.classList.add("hide"); }
   if (showInput) { mInput.value = defaultValue || ""; mInput.classList.remove("hide"); } else { mInput.classList.add("hide"); }
-
+  const confirmBtn = document.getElementById("modalConfirmBtn");
   confirmBtn.className = "modal-btn " + (isDanger ? "danger" : "confirm");
   modal.classList.remove("hide");
   if (showInput) setTimeout(() => mInput.focus(), 50);
-
   const close = () => modal.classList.add("hide");
-  cancelBtn.onclick = close;
+  document.getElementById("modalCancelBtn").onclick = close;
   modal.onclick = (e) => { if (e.target === modal) close(); };
   confirmBtn.onclick = () => { close(); onConfirm(showInput ? mInput.value.trim() : true); };
 }
 
 function collapseSidebarOutside() {
-  if (window.innerWidth <= 820) {
-    sidebarEl.classList.remove("open");
-    if (sidebarOverlay) sidebarOverlay.classList.add("hide");
-  } else if (!sidebarEl.classList.contains("collapsed")) {
-    sidebarEl.classList.add("collapsed");
-  }
+  if (window.innerWidth <= 820) { sidebarEl.classList.remove("open"); if (sidebarOverlay) sidebarOverlay.classList.add("hide"); }
+  else if (!sidebarEl.classList.contains("collapsed")) sidebarEl.classList.add("collapsed");
 }
-
 if (sidebarOverlay) sidebarOverlay.onclick = collapseSidebarOutside;
-if (mainArea) {
-  mainArea.addEventListener("click", (e) => {
-    if (!e.target.closest("#openSidebarMobile") && !e.target.closest("#sidebar")) collapseSidebarOutside();
-  });
-}
+if (mainArea) mainArea.addEventListener("click", (e) => { if (!e.target.closest("#openSidebarMobile") && !e.target.closest("#sidebar")) collapseSidebarOutside(); });
+document.getElementById("openSidebarMobile").onclick = (e) => { e.stopPropagation(); sidebarEl.classList.remove("collapsed"); sidebarEl.classList.add("open"); if (sidebarOverlay) sidebarOverlay.classList.remove("hide"); };
+document.getElementById("toggleSidebar").onclick = (e) => { e.stopPropagation(); if (window.innerWidth <= 820) collapseSidebarOutside(); else sidebarEl.classList.toggle("collapsed"); };
 
-document.getElementById("openSidebarMobile").onclick = (e) => {
-  e.stopPropagation();
-  sidebarEl.classList.remove("collapsed");
-  sidebarEl.classList.add("open");
-  if (sidebarOverlay) sidebarOverlay.classList.remove("hide");
-};
-
-document.getElementById("toggleSidebar").onclick = (e) => {
-  e.stopPropagation();
-  if (window.innerWidth <= 820) collapseSidebarOutside();
-  else sidebarEl.classList.toggle("collapsed");
-};
 
 document.addEventListener("click", (e) => {
-  if (openDropdownId !== null && !e.target.closest(".dots-menu-btn") && !e.target.closest(".slot-dropdown")) {
-    openDropdownId = null;
-    renderSidebar();
-  }
-  if (plusDropdown && !plusDropdown.classList.contains("hide")) {
-    if (!plusMenuBtn.contains(e.target) && !plusDropdown.contains(e.target)) plusDropdown.classList.add("hide");
-  }
+  if (openDropdownId !== null && !e.target.closest(".dots-menu-btn") && !e.target.closest(".slot-dropdown")) { openDropdownId = null; renderSidebar(); }
+  if (plusDropdown && !plusDropdown.classList.contains("hide") && !plusMenuBtn.contains(e.target) && !plusDropdown.contains(e.target)) plusDropdown.classList.add("hide");
 });
 
 plusMenuBtn.onclick = (e) => { e.stopPropagation(); plusDropdown.classList.toggle("hide"); };
-
 function setDrawMode(enabled) {
   isDrawMode = enabled;
   imageModeChip.classList.toggle("hide", !enabled);
   promptInput.placeholder = enabled ? t("drawPlaceholder") : t("askPlaceholder");
   if (enabled) promptInput.focus();
 }
-
 optCreateImage.onclick = () => { plusDropdown.classList.add("hide"); setDrawMode(true); };
 closeImageModeBtn.onclick = () => setDrawMode(false);
 optCreateVideo.onclick = () => {
-  plusDropdown.classList.add("hide");
-  videoTooltip.classList.remove("hide");
-  clearTimeout(videoTooltipTimer);
-  videoTooltipTimer = setTimeout(() => videoTooltip.classList.add("hide"), 3000);
+  plusDropdown.classList.add("hide"); videoTooltip.classList.remove("hide");
+  clearTimeout(videoTooltipTimer); videoTooltipTimer = setTimeout(() => videoTooltip.classList.add("hide"), 3000);
 };
 
 function renderAttachmentPreviews() {
-  if (attachedFiles.length === 0) {
-    mediaPreviewBar.classList.add("hide");
-    mediaPreviewBar.innerHTML = "";
-    return;
-  }
-  mediaPreviewBar.classList.remove("hide");
-  mediaPreviewBar.innerHTML = "";
+  if (attachedFiles.length === 0) { mediaPreviewBar.classList.add("hide"); mediaPreviewBar.innerHTML = ""; return; }
+  mediaPreviewBar.classList.remove("hide"); mediaPreviewBar.innerHTML = "";
   attachedFiles.forEach((f, idx) => {
-    const card = document.createElement("div");
-    card.className = "preview-card";
+    const card = document.createElement("div"); card.className = "preview-card";
     const thumbHtml = f.type === "image" ? '<img src="' + f.previewUrl + '" alt="preview" />' : '<div class="preview-card-icon"><i class="bx bx-video"></i></div>';
     card.innerHTML = thumbHtml + '<span class="preview-card-name">' + f.name + '</span><button type="button" class="preview-card-remove"><i class="bx bx-x"></i></button>';
     card.querySelector(".preview-card-remove").onclick = () => { attachedFiles.splice(idx, 1); renderAttachmentPreviews(); };
@@ -386,11 +257,9 @@ function handleFilesSelect(fileList) {
     if (file.size > 15 * 1024 * 1024) continue;
     const reader = new FileReader();
     reader.onload = () => {
-      const mime = file.type || "image/jpeg";
-      const type = mime.startsWith("video/") ? "video" : "image";
+      const mime = file.type || "image/jpeg", type = mime.startsWith("video/") ? "video" : "image";
       attachedFiles.push({ name: file.name || "file", mime: mime, type: type, base64: reader.result.split(",")[1], previewUrl: reader.result });
-      renderAttachmentPreviews();
-      promptInput.focus();
+      renderAttachmentPreviews(); promptInput.focus();
     };
     reader.readAsDataURL(file);
   }
@@ -405,7 +274,6 @@ if (optCameraCapture && cameraCaptureInput) {
   cameraCaptureInput.onchange = (e) => handleFilesSelect(e.target.files);
 }
 
-
 const imageStudioModal = document.getElementById("imageStudioModal");
 const imageStudioCanvas = document.getElementById("imageStudioCanvas");
 const studioCtx = imageStudioCanvas ? imageStudioCanvas.getContext("2d") : null;
@@ -413,21 +281,16 @@ const toggleBrushToolBtn = document.getElementById("toggleBrushToolBtn");
 const undoBrushBtn = document.getElementById("undoBrushBtn");
 const brushControlsBar = document.getElementById("brushControlsBar");
 const brushSizeSlider = document.getElementById("brushSizeSlider");
-
 let isBrushActive = false, isDrawingStroke = false, brushColor = "#3b82f6", canvasHistory = [];
 
 function openImageStudio(imgUrl) {
   if (!imageStudioModal || !studioCtx) return;
   isBrushActive = false; canvasHistory = [];
-  toggleBrushToolBtn.classList.remove("active");
-  brushControlsBar.classList.add("hide"); undoBrushBtn.classList.add("hide");
+  toggleBrushToolBtn.classList.remove("active"); brushControlsBar.classList.add("hide"); undoBrushBtn.classList.add("hide");
   imageStudioCanvas.style.cursor = "default";
-
-  const img = new Image();
-  img.crossOrigin = "anonymous";
+  const img = new Image(); img.crossOrigin = "anonymous";
   img.onload = () => {
-    imageStudioCanvas.width = img.naturalWidth || 768;
-    imageStudioCanvas.height = img.naturalHeight || 768;
+    imageStudioCanvas.width = img.naturalWidth || 768; imageStudioCanvas.height = img.naturalHeight || 768;
     studioCtx.drawImage(img, 0, 0);
     canvasHistory.push(studioCtx.getImageData(0, 0, imageStudioCanvas.width, imageStudioCanvas.height));
     imageStudioModal.classList.remove("hide");
@@ -438,58 +301,30 @@ function openImageStudio(imgUrl) {
 if (document.getElementById("closeImgStudioBtn")) document.getElementById("closeImgStudioBtn").onclick = () => imageStudioModal.classList.add("hide");
 if (toggleBrushToolBtn) {
   toggleBrushToolBtn.onclick = () => {
-    isBrushActive = !isBrushActive;
-    toggleBrushToolBtn.classList.toggle("active", isBrushActive);
-    brushControlsBar.classList.toggle("hide", !isBrushActive);
-    undoBrushBtn.classList.toggle("hide", !isBrushActive);
+    isBrushActive = !isBrushActive; toggleBrushToolBtn.classList.toggle("active", isBrushActive);
+    brushControlsBar.classList.toggle("hide", !isBrushActive); undoBrushBtn.classList.toggle("hide", !isBrushActive);
     imageStudioCanvas.style.cursor = isBrushActive ? "crosshair" : "default";
   };
 }
 document.querySelectorAll(".color-dot").forEach((dot) => {
-  dot.onclick = () => {
-    document.querySelectorAll(".color-dot").forEach((d) => d.classList.remove("active"));
-    dot.classList.add("active"); brushColor = dot.getAttribute("data-color");
-  };
+  dot.onclick = () => { document.querySelectorAll(".color-dot").forEach((d) => d.classList.remove("active")); dot.classList.add("active"); brushColor = dot.getAttribute("data-color"); };
 });
-if (undoBrushBtn) {
-  undoBrushBtn.onclick = () => {
-    if (canvasHistory.length > 1) { canvasHistory.pop(); studioCtx.putImageData(canvasHistory[canvasHistory.length - 1], 0, 0); }
-  };
-}
+if (undoBrushBtn) undoBrushBtn.onclick = () => { if (canvasHistory.length > 1) { canvasHistory.pop(); studioCtx.putImageData(canvasHistory[canvasHistory.length - 1], 0, 0); } };
 function getCanvasCoords(e) {
-  const rect = imageStudioCanvas.getBoundingClientRect();
-  const cx = e.touches ? e.touches[0].clientX : e.clientX;
-  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  const rect = imageStudioCanvas.getBoundingClientRect(), cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
   return { x: (cx - rect.left) * (imageStudioCanvas.width / rect.width), y: (cy - rect.top) * (imageStudioCanvas.height / rect.height) };
 }
 if (imageStudioCanvas) {
-  const startDraw = (e) => {
-    if (!isBrushActive) return;
-    isDrawingStroke = true; const pos = getCanvasCoords(e);
-    studioCtx.beginPath(); studioCtx.moveTo(pos.x, pos.y);
-    studioCtx.strokeStyle = brushColor; studioCtx.lineWidth = Number(brushSizeSlider.value) * (imageStudioCanvas.width / 400);
-    studioCtx.lineCap = "round"; studioCtx.lineJoin = "round";
-  };
-  const moveDraw = (e) => {
-    if (!isDrawingStroke || !isBrushActive) return;
-    e.preventDefault(); const pos = getCanvasCoords(e); studioCtx.lineTo(pos.x, pos.y); studioCtx.stroke();
-  };
-  const endDraw = () => {
-    if (!isDrawingStroke) return;
-    isDrawingStroke = false; canvasHistory.push(studioCtx.getImageData(0, 0, imageStudioCanvas.width, imageStudioCanvas.height));
-  };
-  imageStudioCanvas.addEventListener("mousedown", startDraw); imageStudioCanvas.addEventListener("mousemove", moveDraw);
-  window.addEventListener("mouseup", endDraw); imageStudioCanvas.addEventListener("touchstart", startDraw, { passive: false });
-  imageStudioCanvas.addEventListener("touchmove", moveDraw, { passive: false }); imageStudioCanvas.addEventListener("touchend", endDraw);
+  const startDraw = (e) => { if (!isBrushActive) return; isDrawingStroke = true; const pos = getCanvasCoords(e); studioCtx.beginPath(); studioCtx.moveTo(pos.x, pos.y); studioCtx.strokeStyle = brushColor; studioCtx.lineWidth = Number(brushSizeSlider.value) * (imageStudioCanvas.width / 400); studioCtx.lineCap = "round"; studioCtx.lineJoin = "round"; };
+  const moveDraw = (e) => { if (!isDrawingStroke || !isBrushActive) return; e.preventDefault(); const pos = getCanvasCoords(e); studioCtx.lineTo(pos.x, pos.y); studioCtx.stroke(); };
+  const endDraw = () => { if (!isDrawingStroke) return; isDrawingStroke = false; canvasHistory.push(studioCtx.getImageData(0, 0, imageStudioCanvas.width, imageStudioCanvas.height)); };
+  imageStudioCanvas.addEventListener("mousedown", startDraw); imageStudioCanvas.addEventListener("mousemove", moveDraw); window.addEventListener("mouseup", endDraw);
+  imageStudioCanvas.addEventListener("touchstart", startDraw, { passive: false }); imageStudioCanvas.addEventListener("touchmove", moveDraw, { passive: false }); imageStudioCanvas.addEventListener("touchend", endDraw);
 }
 if (document.getElementById("downloadStudioImgBtn")) {
-  document.getElementById("downloadStudioImgBtn").onclick = () => {
-    try {
-      const a = document.createElement("a"); a.href = imageStudioCanvas.toDataURL("image/png");
-      a.download = "L-ai-" + Date.now() + ".png"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    } catch (e) {}
-  };
+  document.getElementById("downloadStudioImgBtn").onclick = () => { try { const a = document.createElement("a"); a.href = imageStudioCanvas.toDataURL("image/png"); a.download = "L-ai-" + Date.now() + ".png"; document.body.appendChild(a); a.click(); document.body.removeChild(a); } catch (e) {} };
 }
+
 
 function saveChats() { localStorage.setItem("lai_dynamic_chats", JSON.stringify(chats)); }
 function getActiveChat() { return chats.find(c => c.id === activeChatId) || chats[0]; }
@@ -549,10 +384,8 @@ function renderInteractiveCharts(containerEl) {
 async function hydrateWikiImages(containerEl) {
   const matches = [...containerEl.innerHTML.matchAll(/\[WIKI_IMG:\s*([^\]]+)\]/g)];
   if (matches.length === 0) return;
-
   const limited = matches.slice(0, 7);
   matches.forEach((m) => { containerEl.innerHTML = containerEl.innerHTML.replace(m[0], ""); });
-
   const fetchedItems = [];
   for (const m of limited) {
     const query = m[1].trim();
@@ -563,39 +396,28 @@ async function hydrateWikiImages(containerEl) {
       if (pages[0]?.thumbnail?.source) fetchedItems.push({ src: pages[0].thumbnail.source, title: query });
     } catch (e) {}
   }
-
   if (fetchedItems.length === 0) return;
   const count = fetchedItems.length;
   const sizeClass = count === 1 ? "count-1" : count === 2 ? "count-2" : count === 3 ? "count-3" : "count-many";
-  const gallery = document.createElement("div");
-  gallery.className = "wiki-gallery-grid " + sizeClass;
-
+  const gallery = document.createElement("div"); gallery.className = "wiki-gallery-grid " + sizeClass;
   fetchedItems.forEach((item) => {
-    const card = document.createElement("div");
-    card.className = "wiki-thumb-item";
+    const card = document.createElement("div"); card.className = "wiki-thumb-item";
     card.innerHTML = '<img src="' + item.src + '" alt="' + item.title + '" /><div class="wiki-thumb-caption">' + item.title + '</div>';
     card.onclick = () => openImageStudio(item.src);
     gallery.appendChild(card);
   });
   containerEl.prepend(gallery);
 }
-
-
 function enhanceCodeBlocks() {
   document.querySelectorAll("pre").forEach((pre) => {
     if (pre.querySelector(".code-copy-header") || pre.querySelector("code.language-chart") || pre.innerText.includes('"datasets"')) return;
     const codeEl = pre.querySelector("code");
     if (!codeEl) return;
     const lang = [...codeEl.classList].find(c => c.startsWith("language-"))?.replace("language-", "") || "Code";
-    const header = document.createElement("div");
-    header.className = "code-copy-header";
+    const header = document.createElement("div"); header.className = "code-copy-header";
     header.innerHTML = '<span>' + lang.toUpperCase() + '</span><button type="button" class="code-copy-btn"><i class="bx bx-copy"></i> Copy</button>';
     const btn = header.querySelector(".code-copy-btn");
-    btn.onclick = () => {
-      navigator.clipboard.writeText(codeEl.innerText);
-      btn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i> Copied';
-      setTimeout(() => { btn.innerHTML = '<i class="bx bx-copy"></i> Copy'; }, 1800);
-    };
+    btn.onclick = () => { navigator.clipboard.writeText(codeEl.innerText); btn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i> Copied'; setTimeout(() => { btn.innerHTML = '<i class="bx bx-copy"></i> Copy'; }, 1800); };
     pre.appendChild(header);
   });
 }
@@ -607,37 +429,13 @@ function renderSidebar() {
     const div = document.createElement("div");
     div.className = "chat-slot" + (chat.id === activeChatId ? " active" : "");
     const isMenuOpen = openDropdownId === chat.id;
-    const dropdownHtml = isMenuOpen
-      ? '<div class="slot-dropdown"><button type="button" class="rename-opt"><i class="bx bx-pencil"></i> ' + t("renameTitle") + '</button><button type="button" class="del-opt"><i class="bx bx-trash"></i> ' + t("deleteTitle") + '</button></div>'
-      : '';
+    const dropdownHtml = isMenuOpen ? '<div class="slot-dropdown"><button type="button" class="rename-opt"><i class="bx bx-pencil"></i> ' + t("renameTitle") + '</button><button type="button" class="del-opt"><i class="bx bx-trash"></i> ' + t("deleteTitle") + '</button></div>' : '';
     div.innerHTML = '<div class="chat-slot__left"><i class="bx bx-message-square-detail"></i><span class="chat-slot__title hide-on-collapse">' + chat.title + '</span></div><button type="button" class="dots-menu-btn hide-on-collapse"><i class="bx bx-dots-vertical-rounded"></i></button>' + dropdownHtml;
-
-    div.onclick = () => {
-      activeChatId = chat.id; openDropdownId = null; syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
-      if (window.innerWidth <= 820) collapseSidebarOutside();
-    };
+    div.onclick = () => { activeChatId = chat.id; openDropdownId = null; syncSendButtonForActiveChat(); renderSidebar(); renderMessages(); if (window.innerWidth <= 820) collapseSidebarOutside(); };
     div.querySelector(".dots-menu-btn").onclick = (e) => { e.stopPropagation(); openDropdownId = isMenuOpen ? null : chat.id; renderSidebar(); };
-
     if (isMenuOpen) {
-      div.querySelector(".rename-opt").onclick = (e) => {
-        e.stopPropagation(); openDropdownId = null; renderSidebar();
-        openCustomModal({
-          title: t("renameTitle"), showInput: true, defaultValue: chat.title,
-          onConfirm: (newName) => { if (newName) { chat.title = newName; saveChats(); renderSidebar(); } }
-        });
-      };
-      div.querySelector(".del-opt").onclick = (e) => {
-        e.stopPropagation(); openDropdownId = null; renderSidebar();
-        openCustomModal({
-          title: t("deleteTitle"), desc: t("deleteDesc"), isDanger: true,
-          onConfirm: () => {
-            chats = chats.filter(c => c.id !== chat.id);
-            if (chats.length === 0) chats = [{ id: Date.now(), title: t("newChat"), messages: [] }];
-            if (activeChatId === chat.id) activeChatId = chats[0].id;
-            saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
-          }
-        });
-      };
+      div.querySelector(".rename-opt").onclick = (e) => { e.stopPropagation(); openDropdownId = null; renderSidebar(); openCustomModal({ title: t("renameTitle"), showInput: true, defaultValue: chat.title, onConfirm: (newName) => { if (newName) { chat.title = newName; saveChats(); renderSidebar(); } } }); };
+      div.querySelector(".del-opt").onclick = (e) => { e.stopPropagation(); openDropdownId = null; renderSidebar(); openCustomModal({ title: t("deleteTitle"), desc: t("deleteDesc"), isDanger: true, onConfirm: () => { chats = chats.filter(c => c.id !== chat.id); if (chats.length === 0) chats = [{ id: Date.now(), title: t("newChat"), messages: [] }]; if (activeChatId === chat.id) activeChatId = chats[0].id; saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages(); } }); };
     }
     chatSlotsEl.appendChild(div);
   });
@@ -645,15 +443,11 @@ function renderSidebar() {
 
 function renderMessages() {
   const chat = getActiveChat();
-  if (!chat || chat.messages.length === 0) {
-    welcomeScreen.classList.remove("hide"); chatMessagesEl.classList.add("hide"); chatMessagesEl.innerHTML = ""; return;
-  }
+  if (!chat || chat.messages.length === 0) { welcomeScreen.classList.remove("hide"); chatMessagesEl.classList.add("hide"); chatMessagesEl.innerHTML = ""; return; }
   welcomeScreen.classList.add("hide"); chatMessagesEl.classList.remove("hide"); chatMessagesEl.innerHTML = "";
-
   chat.messages.forEach((m, idx) => {
     const msgDiv = document.createElement("div");
     msgDiv.className = "msg " + (m.role === "user" ? "msg--user" : "msg--bot");
-
     if (m.role === "user") {
       let userHtml = "";
       if (m.attachments && m.attachments.length > 0) {
@@ -667,55 +461,29 @@ function renderMessages() {
     } else {
       let botHtml = "";
       if (!m.isError) botHtml += '<div class="thought-done-header"><i class="bx bx-bulb bulb-icon"></i><span>' + t("thoughtDone") + '</span></div>';
-
       if (m.imageUrl) botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" class="chat-generated-img" /></div>';
       else if (m.isError) botHtml += '<div class="msg__error-box"><i class="bx bx-error-circle" style="font-size:1.25rem;"></i><span>' + m.text + '</span></div>';
       else botHtml += '<div class="msg__bot-content">' + parseText(m.text) + '</div>';
-
       const likeClass = m.liked ? "action-chip-btn like-btn liked" : "action-chip-btn like-btn";
       const actionsHtml = !m.imageUrl ? '<div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button><button type="button" class="' + likeClass + '"><i class="bx ' + (m.liked ? 'bxs-like' : 'bx-like') + '"></i></button><button type="button" class="action-chip-btn regen-btn"><i class="bx bx-refresh"></i></button></div>' : '';
-
       msgDiv.innerHTML = botHtml + actionsHtml;
-
       const botContentEl = msgDiv.querySelector(".msg__bot-content");
-      if (botContentEl && !m.imageUrl && !m.isError) {
-        renderInteractiveCharts(botContentEl);
-        hydrateWikiImages(botContentEl);
-      }
-
+      if (botContentEl && !m.imageUrl && !m.isError) { renderInteractiveCharts(botContentEl); hydrateWikiImages(botContentEl); }
       const genImg = msgDiv.querySelector(".chat-generated-img");
       if (genImg) genImg.onclick = () => openImageStudio(m.imageUrl);
-
       const likeBtn = msgDiv.querySelector(".like-btn");
       if (likeBtn) likeBtn.onclick = () => { m.liked = !m.liked; saveChats(); renderMessages(); };
-
       const regenBtn = msgDiv.querySelector(".regen-btn");
-      if (regenBtn) {
-        regenBtn.onclick = () => {
-          if (thinkingChatId !== null) return;
-          const prevUserMsg = chat.messages[idx - 1];
-          if (prevUserMsg && prevUserMsg.role === "user") { chat.messages.splice(idx - 1, 2); saveChats(); handleSend(prevUserMsg.text); }
-        };
-      }
+      if (regenBtn) regenBtn.onclick = () => { if (thinkingChatId !== null) return; const prevUserMsg = chat.messages[idx - 1]; if (prevUserMsg && prevUserMsg.role === "user") { chat.messages.splice(idx - 1, 2); saveChats(); handleSend(prevUserMsg.text); } };
     }
-
     const copyBtn = msgDiv.querySelector(".copy-btn");
-    if (copyBtn) {
-      copyBtn.onclick = () => {
-        navigator.clipboard.writeText(m.text);
-        copyBtn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i>';
-        setTimeout(() => { copyBtn.innerHTML = '<i class="bx bx-copy"></i>'; }, 1600);
-      };
-    }
+    if (copyBtn) copyBtn.onclick = () => { navigator.clipboard.writeText(m.text); copyBtn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i>'; setTimeout(() => { copyBtn.innerHTML = '<i class="bx bx-copy"></i>'; }, 1600); };
     chatMessagesEl.appendChild(msgDiv);
   });
-
   if (typeof hljs !== "undefined") hljs.highlightAll();
   enhanceCodeBlocks();
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
-
-
 document.getElementById("newChatBtn").onclick = () => {
   if (chats.length >= 3) { showAppToast(t("maxChatsErr"), true); return; }
   const nc = { id: Date.now(), title: t("newChat"), messages: [] };
@@ -742,21 +510,15 @@ function getThinkingPhases(text, hasAttachments) {
 }
 
 function createThinkingRow(isImageMode, phases) {
-  const wrap = document.createElement("div");
-  wrap.className = "msg msg--bot";
+  const wrap = document.createElement("div"); wrap.className = "msg msg--bot";
   const initialText = isImageMode ? t("drawing") : phases[0];
   let html = '<div class="thinking-row"><div class="white-orbs"><span></span><span></span><span></span></div><span class="thinking-label">' + initialText + '</span></div>';
   if (isImageMode) html += '<div class="image-gen-skeleton"></div>';
   wrap.innerHTML = html;
-
   if (!isImageMode && phases.length > 1) {
-    let step = 0;
-    const labelEl = wrap.querySelector(".thinking-label");
+    let step = 0; const labelEl = wrap.querySelector(".thinking-label");
     clearInterval(thinkingPhaseTimer);
-    thinkingPhaseTimer = setInterval(() => {
-      step = (step + 1) % phases.length;
-      if (labelEl) labelEl.innerText = phases[step];
-    }, 1800);
+    thinkingPhaseTimer = setInterval(() => { step = (step + 1) % phases.length; if (labelEl) labelEl.innerText = phases[step]; }, 1800);
   }
   return wrap;
 }
@@ -772,36 +534,22 @@ async function generateAndShowImage(promptEn, label, chat) {
   localStorage.setItem("lai_last_img_ts", String(lastImageCreatedAt));
   chat.messages.push({ role: "model", text: label, imageUrl: imgUrl });
 }
-
 async function handleSend(rawText) {
   const text = (rawText || "").trim();
   if ((!text && attachedFiles.length === 0) || thinkingChatId !== null) return;
-
   const isDirectImg = isDrawMode && attachedFiles.length === 0;
   if (isDirectImg && lastImageCreatedAt > 0) {
     const elapsedSec = Math.floor((Date.now() - lastImageCreatedAt) / 1000);
     if (elapsedSec < 45) { showAppToast(t("waitImgErr").replace("{s}", 45 - elapsedSec), true); return; }
   }
-
   promptInput.value = "";
   const targetChat = getActiveChat();
-  thinkingChatId = targetChat.id;
-  syncSendButtonForActiveChat();
-
-  currentAbortController = new AbortController();
-  const signal = currentAbortController.signal;
-
-  const currentAttachments = [...attachedFiles];
-  attachedFiles = [];
-  renderAttachmentPreviews();
-
+  thinkingChatId = targetChat.id; syncSendButtonForActiveChat();
+  currentAbortController = new AbortController(); const signal = currentAbortController.signal;
+  const currentAttachments = [...attachedFiles]; attachedFiles = []; renderAttachmentPreviews();
   const userText = text || "Analyze attachments";
   if (targetChat.messages.length === 0) targetChat.title = userText.slice(0, 22);
-
-  targetChat.messages.push({
-    role: "user", text: userText,
-    attachments: currentAttachments.map((a) => ({ name: a.name, type: a.type, previewUrl: a.previewUrl }))
-  });
+  targetChat.messages.push({ role: "user", text: userText, attachments: currentAttachments.map((a) => ({ name: a.name, type: a.type, previewUrl: a.previewUrl })) });
   saveChats(); renderSidebar(); renderMessages();
 
   const phases = getThinkingPhases(userText, currentAttachments.length > 0);
@@ -819,13 +567,10 @@ async function handleSend(rawText) {
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Language: Respond in " + selectedLangName + " with proper grammar and punctuation.\n2. Interactive Charts: When the user asks to plot a mathematical function (like f(x)), curve, bar chart, or pie chart, output ONLY a valid JSON code block wrapped in ```chart ... ``` with exact structure: {\"type\":\"line\",\"title\":\"Chart Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}. Type can be line, bar, pie, or doughnut.\n3. Real-World Visuals: When explaining real people, landmarks, animals, or scientific objects, include up to 4 tags like [WIKI_IMG: Exact English Wikipedia Search Term] on separate lines.\n4. Tables & Formatting: Always use clean Markdown tables (with | header | and | --- |) for comparisons and structured data. Write math/science symbols directly without $ signs.";
+      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Language: Respond in " + selectedLangName + " with proper grammar and punctuation.\n2. Interactive Charts: When the user asks to plot a mathematical function (like f(x)), curve, bar chart, or pie chart, output a valid JSON code block wrapped in ```chart ... ``` with exact structure: {\"type\":\"line\",\"title\":\"Chart Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}. Type can be line, bar, pie, or doughnut.\n3. Real-World Visuals: When explaining real people, landmarks, animals, or scientific objects, include up to 4 tags like [WIKI_IMG: Exact English Wikipedia Search Term] on separate lines.\n4. Tables & Formatting: Always use clean Markdown tables (with | header | and | --- |) for comparisons and structured data. Write math/science symbols directly without $ signs.";
 
       const history = [{ role: "user", parts: [{ text: rules }] }, { role: "model", parts: [{ text: "Understood! Ready to assist in " + selectedLangName + "." }] }];
-      targetChat.messages.slice(-6, -1).forEach((m) => {
-        if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] });
-      });
-
+      targetChat.messages.slice(-6, -1).forEach((m) => { if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }); });
       const parts = [{ text: userText }];
       const ytMatch = userText.match(/(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
       if (ytMatch && ytMatch[1]) parts.push({ file_data: { file_uri: ytMatch[1] } });
@@ -839,10 +584,7 @@ async function handleSend(rawText) {
           body: JSON.stringify({ contents: history, generationConfig: { maxOutputTokens: 8192, temperature: currentAttachments.length > 0 ? 0.4 : 0.7 } })
         });
         const data = await res.json();
-        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-          reply = data.candidates[0].content.parts[0].text;
-          break;
-        }
+        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) { reply = data.candidates[0].content.parts[0].text; break; }
         lastErrMsg = data.error?.message || lastErrMsg;
         if (res.status !== 429 && res.status !== 503 && !/quota|rate|limit/i.test(lastErrMsg)) break;
       }
@@ -852,8 +594,7 @@ async function handleSend(rawText) {
   } catch (err) {
     targetChat.messages.push({ role: "model", text: err.name === "AbortError" ? t("stoppedMsg") : err.message, isError: true });
   } finally {
-    clearInterval(thinkingPhaseTimer);
-    thinkingChatId = null; currentAbortController = null;
+    clearInterval(thinkingPhaseTimer); thinkingChatId = null; currentAbortController = null;
     syncSendButtonForActiveChat(); saveChats();
     if (activeChatId === targetChat.id) renderMessages();
   }
@@ -873,9 +614,7 @@ applyLanguage(currentLang);
     let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
     for (let y = 0; y < c.height; y++) {
       for (let x = 0; x < c.width; x++) {
-        if (data[(y * c.width + x) * 4 + 3] > 15) {
-          if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
-        }
+        if (data[(y * c.width + x) * 4 + 3] > 15) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
       }
     }
     if (maxX > minX && maxY > minY) {
