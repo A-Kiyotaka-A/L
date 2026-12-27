@@ -9,6 +9,7 @@ if (!Array.isArray(chats) || chats.length === 0) chats = [{ id: Date.now(), titl
 let activeChatId = chats[0].id;
 let isDrawMode = false;
 let isBusy = false;
+let currentAbortController = null;
 let attachedMediaBase64 = null;
 let attachedMediaMime = null;
 let attachedMediaType = null;
@@ -16,17 +17,28 @@ let openDropdownId = null;
 let videoTooltipTimer = null;
 
 const sidebarEl = document.getElementById("sidebar");
+const sidebarOverlay = document.getElementById("sidebarOverlay");
 const chatSlotsEl = document.getElementById("chatSlots");
 const chatCounterEl = document.getElementById("chatCounter");
 const welcomeScreen = document.getElementById("welcomeScreen");
 const chatMessagesEl = document.getElementById("chatMessages");
 const promptForm = document.getElementById("promptForm");
 const promptInput = document.getElementById("promptInput");
-const toggleDrawModeBtn = document.getElementById("toggleDrawModeBtn");
-const toggleVideoModeBtn = document.getElementById("toggleVideoModeBtn");
+const sendBtn = document.getElementById("sendBtn");
+const sendBtnIcon = document.getElementById("sendBtnIcon");
+
+const plusMenuBtn = document.getElementById("plusMenuBtn");
+const plusDropdown = document.getElementById("plusDropdown");
+const optUploadMedia = document.getElementById("optUploadMedia");
+const optCameraCapture = document.getElementById("optCameraCapture");
+const optCreateImage = document.getElementById("optCreateImage");
+const optCreateVideo = document.getElementById("optCreateVideo");
+const imageModeChip = document.getElementById("imageModeChip");
+const closeImageModeBtn = document.getElementById("closeImageModeBtn");
 const videoTooltip = document.getElementById("videoTooltip");
+
 const mediaUploadInput = document.getElementById("mediaUploadInput");
-const attachMediaBtn = document.getElementById("attachMediaBtn");
+const cameraCaptureInput = document.getElementById("cameraCaptureInput");
 const mediaPreviewBar = document.getElementById("mediaPreviewBar");
 const previewThumb = document.getElementById("previewThumb");
 const previewLabel = document.getElementById("previewLabel");
@@ -38,40 +50,72 @@ if (localStorage.getItem("lai_theme") === "light") {
   if (icon) icon.className = "bx bx-moon";
 }
 
-document.addEventListener("click", () => {
+// إغلاق القوائم المنبثقة عند الضغط في أي مكان خارجها
+document.addEventListener("click", (e) => {
   if (openDropdownId !== null) {
     openDropdownId = null;
     renderSidebar();
   }
+  if (plusDropdown && !plusDropdown.classList.contains("hide")) {
+    if (!plusMenuBtn.contains(e.target) && !plusDropdown.contains(e.target)) {
+      plusDropdown.classList.add("hide");
+    }
+  }
 });
 
-toggleDrawModeBtn.onclick = () => {
-  isDrawMode = !isDrawMode;
-  toggleDrawModeBtn.classList.toggle("active", isDrawMode);
-  promptForm.classList.toggle("draw-active", isDrawMode);
-  promptInput.placeholder = isDrawMode
-    ? "🎨 وضع رسم الصور مُفعّل: اكتب وصف الصورة هنا..."
-    : "اسأل، ارفع صورة/فيديو (+), أو فعّل أيقونة الرسم...";
-  promptInput.focus();
+// التحكم في القائمة الجانبية والإغلاق عند الضغط خارجها
+function closeMobileSidebar() {
+  sidebarEl.classList.remove("open");
+  if (sidebarOverlay) sidebarOverlay.classList.add("hide");
+}
+if (sidebarOverlay) sidebarOverlay.onclick = closeMobileSidebar;
+
+document.getElementById("openSidebarMobile").onclick = () => {
+  sidebarEl.classList.add("open");
+  if (sidebarOverlay) sidebarOverlay.classList.remove("hide");
 };
 
-if (toggleVideoModeBtn && videoTooltip) {
-  toggleVideoModeBtn.onclick = () => {
-    videoTooltip.classList.remove("hide");
-    clearTimeout(videoTooltipTimer);
-    videoTooltipTimer = setTimeout(() => {
-      videoTooltip.classList.add("hide");
-    }, 3500);
-  };
+document.getElementById("toggleSidebar").onclick = () => {
+  if (window.innerWidth <= 820) {
+    closeMobileSidebar();
+  } else {
+    sidebarEl.classList.toggle("collapsed");
+  }
+};
+
+// فتح وإغلاق قائمة زر +
+plusMenuBtn.onclick = (e) => {
+  e.stopPropagation();
+  plusDropdown.classList.toggle("hide");
+};
+
+// تفعيل وإلغاء الشارة الزرقاء لإنشاء الصور
+function setDrawMode(enabled) {
+  isDrawMode = enabled;
+  imageModeChip.classList.toggle("hide", !enabled);
+  promptInput.placeholder = enabled ? "صف الصورة التي تريد إنشاءها..." : "اسأل L";
+  if (enabled) promptInput.focus();
 }
 
-attachMediaBtn.onclick = () => mediaUploadInput.click();
-mediaUploadInput.onchange = (e) => {
-  const file = e.target.files[0];
+optCreateImage.onclick = () => {
+  plusDropdown.classList.add("hide");
+  setDrawMode(true);
+};
+
+closeImageModeBtn.onclick = () => setDrawMode(false);
+
+optCreateVideo.onclick = () => {
+  plusDropdown.classList.add("hide");
+  videoTooltip.classList.remove("hide");
+  clearTimeout(videoTooltipTimer);
+  videoTooltipTimer = setTimeout(() => videoTooltip.classList.add("hide"), 3500);
+};
+
+// رفع ملف أو التقاط صورة بالكاميرا
+function handleFileSelect(file) {
   if (!file) return;
   if (file.size > 15 * 1024 * 1024) {
-    alert("⚠️ حجم الملف كبير جدًا! يرجى اختيار صورة أو فيديو أقل من 15 ميجابايت.");
-    mediaUploadInput.value = "";
+    alert("⚠️ حجم الملف كبير جدًا! يرجى اختيار ملف أقل من 15 ميجابايت.");
     return;
   }
   const reader = new FileReader();
@@ -81,29 +125,44 @@ mediaUploadInput.onchange = (e) => {
     attachedMediaBase64 = reader.result.split(",")[1];
     if (attachedMediaType === "video") {
       previewThumb.src = "assets/logo.png";
-      previewLabel.innerText = "🎬 فيديو جاهز للإرسال والتحليل (" + file.name + ")";
+      previewLabel.innerText = "🎬 فيديو جاهز للإرسال (" + file.name + ")";
     } else {
       previewThumb.src = reader.result;
-      previewLabel.innerText = "🖼️ صورة جاهزة للإرسال والتحليل";
+      previewLabel.innerText = "🖼️ صورة جاهزة للإرسال";
     }
     mediaPreviewBar.classList.remove("hide");
     promptInput.focus();
   };
   reader.readAsDataURL(file);
+}
+
+optUploadMedia.onclick = () => {
+  plusDropdown.classList.add("hide");
+  mediaUploadInput.click();
 };
+mediaUploadInput.onchange = (e) => handleFileSelect(e.target.files[0]);
+
+if (optCameraCapture && cameraCaptureInput) {
+  optCameraCapture.onclick = () => {
+    plusDropdown.classList.add("hide");
+    cameraCaptureInput.click();
+  };
+  cameraCaptureInput.onchange = (e) => handleFileSelect(e.target.files[0]);
+}
 
 function clearAttachment() {
   attachedMediaBase64 = null;
   attachedMediaMime = null;
   attachedMediaType = null;
   mediaUploadInput.value = "";
+  if (cameraCaptureInput) cameraCaptureInput.value = "";
   mediaPreviewBar.classList.add("hide");
 }
 removeAttachedMedia.onclick = clearAttachment;
 
+
 function saveChats() { localStorage.setItem("lai_dynamic_chats", JSON.stringify(chats)); }
 function getActiveChat() { return chats.find(c => c.id === activeChatId) || chats[0]; }
-
 
 function cleanScientificText(txt) {
   return txt.replace(/\$\$([\s\S]*?)\$\$/g, "$1").replace(/\$([^$]+)\$/g, "$1")
@@ -115,7 +174,11 @@ function cleanScientificText(txt) {
 
 function parseText(txt) {
   const cleaned = cleanScientificText(txt);
-  return typeof marked !== "undefined" ? marked.parse(cleaned) : cleaned;
+  if (typeof marked !== "undefined") {
+    const html = marked.parse(cleaned);
+    return html.replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
+  }
+  return cleaned;
 }
 
 function enhanceCodeBlocks() {
@@ -154,7 +217,7 @@ function renderSidebar() {
       openDropdownId = null;
       renderSidebar();
       renderMessages();
-      if (window.innerWidth <= 820) sidebarEl.classList.remove("open");
+      if (window.innerWidth <= 820) closeMobileSidebar();
     };
 
     div.querySelector(".dots-menu-btn").onclick = (e) => {
@@ -200,37 +263,70 @@ function renderMessages() {
   chatMessagesEl.classList.remove("hide");
   chatMessagesEl.innerHTML = "";
 
-  chat.messages.forEach(m => {
+  chat.messages.forEach((m, idx) => {
     const msgDiv = document.createElement("div");
     msgDiv.className = "msg " + (m.role === "user" ? "msg--user" : "msg--bot");
-    const avatar = m.role === "user"
-      ? '<div class="msg__avatar"><i class="bx bxs-user"></i></div>'
-      : '<img src="assets/logo.png" class="msg__avatar" alt="L.ai" />';
 
-    let bodyHtml = "";
-    if (m.userImagePreview) bodyHtml += '<img src="' + m.userImagePreview + '" style="max-width:220px; border-radius:10px; display:block; margin-bottom:8px;" />';
-    if (m.userVideoBadge) bodyHtml += '<div style="background:rgba(255,255,255,0.12); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">🎬 ملف فيديو مرفق للتحليل</div>';
-    if (m.imageUrl) {
-      bodyHtml += '<p style="margin-bottom:8px; color:#93c5fd; font-size:0.9rem;">✨ تم رسم صورتك بنجاح:</p><img src="' + m.imageUrl + '" style="max-width:100%; border-radius:12px; display:block; margin-bottom:8px;" /><a href="' + m.imageUrl + '" target="_blank" download="L-ai.jpg" style="color:#60a5fa; font-size:0.85rem;">⬇️ تحميل الصورة</a>';
-    } else if (m.isError) {
-      bodyHtml += '<i class="bx bx-error-circle" style="font-size:1.25rem; flex-shrink:0;"></i><span>' + m.text + '</span>';
-    } else if (m.text) {
-      bodyHtml += parseText(m.text);
+    if (m.role === "user") {
+      let userHtml = "";
+      if (m.userImagePreview) userHtml += '<img src="' + m.userImagePreview + '" style="max-width:220px; border-radius:12px; display:block; margin-bottom:8px;" />';
+      if (m.userVideoBadge) userHtml += '<div style="background:rgba(255,255,255,0.1); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">🎬 ملف فيديو مرفق</div>';
+      userHtml += '<div>' + m.text + '</div>';
+
+      msgDiv.innerHTML = '<div class="msg__user-bubble">' + userHtml + '</div>' +
+        '<div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn" title="نسخ"><i class="bx bx-copy"></i></button></div>';
+    } else {
+      let botHtml = "";
+      if (!m.isError) {
+        botHtml += '<div class="thought-done-header"><i class="bx bx-bulb"></i><span>انتهى التفكير &lt;</span></div>';
+      }
+
+      if (m.imageUrl) {
+        botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" style="max-width:100%; max-height:420px; border-radius:14px; display:block; margin-bottom:8px;" /><a href="' + m.imageUrl + '" target="_blank" download="L-ai.jpg">⬇️ تحميل الصورة</a></div>';
+      } else if (m.isError) {
+        botHtml += '<div class="msg__error-box"><i class="bx bx-error-circle" style="font-size:1.25rem;"></i><span>' + m.text + '</span></div>';
+      } else {
+        botHtml += '<div class="msg__bot-content">' + parseText(m.text) + '</div>';
+      }
+
+      const likeClass = m.liked ? "action-chip-btn like-btn liked" : "action-chip-btn like-btn";
+      const actionsHtml = !m.imageUrl ? '<div class="msg-actions-row">' +
+        '<button type="button" class="action-chip-btn copy-btn" title="نسخ الرد"><i class="bx bx-copy"></i></button>' +
+        '<button type="button" class="' + likeClass + '" title="إعجاب"><i class="bx ' + (m.liked ? 'bxs-like' : 'bx-like') + '"></i></button>' +
+        '<button type="button" class="action-chip-btn regen-btn" title="إعادة توليد الرد"><i class="bx bx-refresh"></i></button>' +
+        '</div>' : '';
+
+      msgDiv.innerHTML = botHtml + actionsHtml;
+
+      const likeBtn = msgDiv.querySelector(".like-btn");
+      if (likeBtn) {
+        likeBtn.onclick = () => {
+          m.liked = !m.liked;
+          saveChats();
+          renderMessages();
+        };
+      }
+
+      const regenBtn = msgDiv.querySelector(".regen-btn");
+      if (regenBtn) {
+        regenBtn.onclick = () => {
+          if (isBusy) return;
+          const prevUserMsg = chat.messages[idx - 1];
+          if (prevUserMsg && prevUserMsg.role === "user") {
+            chat.messages.splice(idx - 1, 2);
+            saveChats();
+            handleSend(prevUserMsg.text, true);
+          }
+        };
+      }
     }
-
-    const bubbleClass = m.isError ? "msg__bubble error-box" : "msg__bubble";
-    const actionsHtml = (!m.imageUrl && m.text)
-      ? '<div class="msg-actions-row"><button type="button" class="copy-msg-btn copy-btn" title="نسخ النص"><i class="bx bx-copy"></i> <span>نسخ</span></button></div>'
-      : '';
-
-    msgDiv.innerHTML = avatar + '<div class="msg__body-col"><div class="' + bubbleClass + '">' + bodyHtml + '</div>' + actionsHtml + '</div>';
 
     const copyBtn = msgDiv.querySelector(".copy-btn");
     if (copyBtn) {
       copyBtn.onclick = () => {
         navigator.clipboard.writeText(m.text);
-        copyBtn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i> <span style="color:#34d399;">تم النسخ</span>';
-        setTimeout(() => { copyBtn.innerHTML = '<i class="bx bx-copy"></i> <span>نسخ</span>'; }, 1800);
+        copyBtn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i>';
+        setTimeout(() => { copyBtn.innerHTML = '<i class="bx bx-copy"></i>'; }, 1600);
       };
     }
 
@@ -248,8 +344,7 @@ document.getElementById("newChatBtn").onclick = () => {
   const nc = { id: Date.now(), title: "محادثة " + (chats.length + 1), messages: [] };
   chats.push(nc); activeChatId = nc.id; saveChats(); renderSidebar(); renderMessages();
 };
-document.getElementById("toggleSidebar").onclick = () => { window.innerWidth <= 820 ? sidebarEl.classList.remove("open") : sidebarEl.classList.toggle("collapsed"); };
-document.getElementById("openSidebarMobile").onclick = () => sidebarEl.classList.toggle("open");
+
 document.getElementById("themeToggler").onclick = () => {
   const isLight = document.body.classList.toggle("light_mode");
   localStorage.setItem("lai_theme", isLight ? "light" : "dark");
@@ -257,42 +352,56 @@ document.getElementById("themeToggler").onclick = () => {
   if (icon) icon.className = isLight ? "bx bx-moon" : "bx bx-sun";
 };
 
-function createThinkingBox(modeText) {
-  const wrap = document.createElement("div");
-  wrap.className = "thinking-wrapper";
-  const spin = document.createElement("div");
-  spin.className = "neon-spinner-avatar";
-  const img = document.createElement("img");
-  img.src = "assets/logo.png";
-  spin.appendChild(img);
-  wrap.appendChild(spin);
-
-  if (modeText) {
-    const b = document.createElement("div");
-    b.className = "msg__bubble";
-    b.style.borderColor = "rgba(56, 189, 248, 0.35)";
-    b.innerHTML = modeText;
-    wrap.appendChild(b);
+function setBusyState(busy) {
+  isBusy = busy;
+  if (busy) {
+    sendBtn.classList.add("stop-state");
+    sendBtn.type = "button";
+    sendBtn.title = "إيقاف التفكير";
+    sendBtnIcon.className = "bx bx-stop";
   } else {
-    const dots = document.createElement("div");
-    dots.className = "neon-dots";
-    dots.innerHTML = "<span></span><span></span><span></span>";
-    wrap.appendChild(dots);
+    sendBtn.classList.remove("stop-state");
+    sendBtn.type = "submit";
+    sendBtn.title = "إرسال";
+    sendBtnIcon.className = "bx bx-up-arrow-alt";
   }
-  return wrap;
+}
+
+sendBtn.onclick = (e) => {
+  if (isBusy && currentAbortController) {
+    e.preventDefault();
+    currentAbortController.abort();
+  }
+};
+
+function createThinkingRow(customLabel) {
+  const row = document.createElement("div");
+  row.className = "thinking-row";
+  row.innerHTML = '<div class="white-orbs"><span></span><span></span><span></span></div>' +
+    '<span class="thinking-label">' + (customLabel || "L يفكر...") + '</span>';
+  return row;
 }
 
 async function generateAndShowImage(promptEn, label, chat) {
   const seed = Math.floor(Math.random() * 999999);
   const imgUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(promptEn) + "?width=768&height=768&model=flux&nologo=true&seed=" + seed;
-  await new Promise((res, rej) => { const im = new Image(); im.onload = res; im.onerror = () => rej(new Error("تعذر توليد الصورة حاليًا، يرجى المحاولة بعد قليل.")); im.src = imgUrl; });
+  await new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = res;
+    im.onerror = () => rej(new Error("تعذر توليد الصورة حاليًا، يرجى المحاولة بعد قليل."));
+    im.src = imgUrl;
+  });
   chat.messages.push({ role: "model", text: label, imageUrl: imgUrl });
 }
 
-async function handleSend(rawText) {
+async function handleSend(rawText, isRegen) {
   const text = (rawText || "").trim();
   if ((!text && !attachedMediaBase64) || isBusy) return;
-  isBusy = true;
+
+  setBusyState(true);
+  currentAbortController = new AbortController();
+  const signal = currentAbortController.signal;
+
   const chat = getActiveChat();
   const mB64 = attachedMediaBase64, mMime = attachedMediaMime, mType = attachedMediaType;
   const imgPrev = (mB64 && mType === "image") ? previewThumb.src : null;
@@ -301,51 +410,75 @@ async function handleSend(rawText) {
 
   const userText = text || (vidBadge ? "حلل هذا الفيديو واشرح أحداثه بالتفصيل" : "حلل هذه الصورة واشرح ما فيها");
   if (chat.messages.length === 0) chat.title = userText.slice(0, 22);
+
   chat.messages.push({ role: "user", text: userText, userImagePreview: imgPrev, userVideoBadge: vidBadge });
   saveChats(); renderSidebar(); renderMessages();
 
   const isDirectImg = isDrawMode && !mB64;
-  let thinkingDiv = createThinkingBox(isDirectImg ? "🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳" : null);
-  chatMessagesEl.appendChild(thinkingDiv);
+  const thinkingRow = createThinkingRow(isDirectImg ? "L يرسم صورتك الآن (حوالي 45 ثانية)..." : "L يفكر...");
+  chatMessagesEl.appendChild(thinkingRow);
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 
   try {
     if (isDirectImg) {
-      const trRes = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Translate to detailed English image prompt only (no extra words): " + text }] }] }) });
+      const trRes = await fetch(API_URL, {
+        method: "POST", signal, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Translate to detailed English image prompt only (no extra words): " + text }] }] })
+      });
       const trData = await trRes.json();
       const eng = trData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || text;
       await generateAndShowImage(eng, text, chat);
     } else {
-      const rules = "أنت L.ai، مساعد ذكي متطور من صنع وإنتاج Anes.Zedira. التزم بدقة بهذه القواعد:\n1. التدقيق وفهم المقصود: اقرأ رسالة المستخدم بعناية فائقة وافهم مقصده الحقيقي وسياق كلامه حتى لو كان مختصرًا أو بالعامية، وأجب بما يخدم هدفه مباشرة.\n2. التخصص في المصطلحات: التزم بلغة ومصطلحات المجال الذي يسأل عنه المستخدم فقط! يُمنع منعًا باتًا استخدام الرموز الرياضية أو العلمية (مثل π، Δ، ∑، ∞، √، H₂O) في المحادثات العادية أو الأدبية أو الوصفية؛ واستخدمها فقط عند الإجابة عن مسائل الرياضيات أو الفيزياء أو الكيمياء أو العلوم، واكتبها مباشرة بدون علامات $ حولها.\n3. أداة الرسم المدمجة: إذا طلب المستخدم رسم أو تخيل أي صورة، لا تعتذر بل اكتب في ردك هذا الكود فقط: [DRAW: وصف الصورة التفصيلي بالإنجليزية].\n4. الأسلوب: أجب بالعربية الفصحى السليمة وبدقة إملائية عالية، واستخدم الإيموجيات باعتدال ولباقة 🌟.";
-      const history = [{ role: "user", parts: [{ text: rules }] }, { role: "model", parts: [{ text: "فهمت تمامًا! أنا L.ai من إنتاج Anes.Zedira، وجاهز لمساعدتك بدقة وتخصص 🚀." }] }];
-      chat.messages.slice(-6, -1).forEach(m => { if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }); });
+      const rules = "أنت L.ai، مساعد ذكي متطور. مطورك وصانعك هو أنس زديرة (Anes.Zedira)، ولا تذكر اسمه أبداً إلا إذا سألك المستخدم صراحةً من صنعك أو من مطورك. التزم بدقة بهذه القواعد:\n1. مطابقة اللغة وعلامات الترقيم: اكتشف لغة رسالة المستخدم (عربية، فرنسية، إنجليزية، إلخ) وأجب بنفس اللغة تماماً وبأسلوب فصيح وعلامات ترقيم سليمة ومضبوطة.\n2. التخصص في المصطلحات: استخدم مصطلحات ورموز كل مجال في مكانها الصحيح فقط، ولا تضع رموزاً رياضية في المحادثات العادية، واكتب الرموز العلمية مباشرة بدون علامات $.\n3. عدم الرسم التلقائي: لا تقم بإنشاء صور من تلقاء نفسك في الدردشة العادية.\n4. اكتمال الإجابة: قدم إجابة كاملة ومنظمة دون بتر أو تقطع.";
+
+      const history = [
+        { role: "user", parts: [{ text: rules }] },
+        { role: "model", parts: [{ text: "فهمت تماماً! أنا L.ai وجاهز للمساعدة بدقة وبنفس لغة المستخدم." }] }
+      ];
+      chat.messages.slice(-6, -1).forEach(m => {
+        if (!m.imageUrl && !m.isError) {
+          history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] });
+        }
+      });
 
       const parts = [{ text: userText }];
       if (mB64) parts.push({ inline_data: { mime_type: mMime, data: mB64 } });
       history.push({ role: "user", parts: parts });
 
-      const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: history, generationConfig: { maxOutputTokens: 2048, temperature: 0.7 } }) });
+      const res = await fetch(API_URL, {
+        method: "POST", signal, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: history,
+          generationConfig: { maxOutputTokens: 8192, temperature: mB64 ? 0.4 : 0.7 }
+        })
+      });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || "حدث خطأ في الاتصال بالخادم، يرجى المحاولة لاحقًا.");
+      if (!res.ok) throw new Error(data.error?.message || "حدث خطأ في الاتصال بالخادم.");
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد من النموذج.";
-
-      const drawMatch = reply.match(/\[DRAW:\s*(.*?)\]/i);
-      if (drawMatch && drawMatch[1]) {
-        thinkingDiv.replaceWith(createThinkingBox("🎨 جاري صناعة صورتك... يستغرق الأمر حوالي <strong>45 ثانية</strong> ⏳"));
-        await generateAndShowImage(drawMatch[1].trim(), userText, chat);
-      } else {
-        chat.messages.push({ role: "model", text: reply });
-      }
+      chat.messages.push({ role: "model", text: reply });
     }
   } catch (err) {
-    chat.messages.push({ role: "model", text: err.message, isError: true });
+    if (err.name === "AbortError") {
+      chat.messages.push({ role: "model", text: "تم إيقاف الرد بناءً على طلبك.", isError: true });
+    } else {
+      chat.messages.push({ role: "model", text: err.message, isError: true });
+    }
   } finally {
-    isBusy = false; saveChats(); renderMessages();
+    setBusyState(false);
+    currentAbortController = null;
+    saveChats();
+    renderMessages();
   }
 }
 
 if (promptForm) {
-  promptForm.onsubmit = (e) => { e.preventDefault(); const v = promptInput.value; promptInput.value = ""; handleSend(v); };
+  promptForm.onsubmit = (e) => {
+    e.preventDefault();
+    if (isBusy) return;
+    const v = promptInput.value;
+    promptInput.value = "";
+    handleSend(v, false);
+  };
 }
 
 renderSidebar();
