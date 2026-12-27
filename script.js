@@ -349,71 +349,24 @@ function parseText(txt) {
   return cleaned;
 }
 
-function renderInteractiveCharts(containerEl) {
-  if (typeof Chart === "undefined") return;
-  containerEl.querySelectorAll("pre").forEach((pre) => {
-    const codeEl = pre.querySelector("code");
-    const raw = (codeEl ? codeEl.textContent : pre.textContent).trim();
-    const isChartLang = (codeEl && codeEl.className.includes("chart")) || (raw.includes("{") && raw.includes('"datasets"') && raw.includes('"labels"'));
-    if (!isChartLang) return;
-    try {
-      const jsonStart = raw.indexOf("{"), jsonEnd = raw.lastIndexOf("}");
-      if (jsonStart === -1 || jsonEnd === -1) return;
-      const cfg = JSON.parse(raw.slice(jsonStart, jsonEnd + 1).replace(/,\s*([}\]])/g, "$1"));
-      const wrap = document.createElement("div"); wrap.className = "chart-box-wrap";
-      const canvas = document.createElement("canvas"); wrap.appendChild(canvas); pre.replaceWith(wrap);
-      const isLight = document.body.classList.contains("light_mode");
-      const textCol = isLight ? "#334155" : "#cbd5e1";
-      const gridCol = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)";
-      const accent = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#60a5fa";
-      const palette = [accent, "#3b82f6", "#10b981", "#ef4444", "#f59e0b", "#8b5cf6", "#ec4899"];
-      (cfg.datasets || []).forEach((ds, i) => {
-        if (!ds.borderColor) ds.borderColor = palette[i % palette.length];
-        if (!ds.backgroundColor) ds.backgroundColor = (cfg.type === "pie" || cfg.type === "doughnut") ? palette : palette[i % palette.length] + "44";
-        if (cfg.type === "line" && ds.tension === undefined) ds.tension = 0.35;
-      });
-      new Chart(canvas, {
-        type: cfg.type || "line", data: { labels: cfg.labels || [], datasets: cfg.datasets || [] },
-        options: {
-          responsive: true,
-          plugins: { legend: { labels: { color: textCol } }, title: { display: !!cfg.title, text: cfg.title || "", color: textCol, font: { size: 14, weight: "bold" } } },
-          scales: (cfg.type === "pie" || cfg.type === "doughnut") ? {} : {
-            x: { ticks: { color: textCol }, grid: { color: gridCol } },
-            y: { ticks: { color: textCol }, grid: { color: gridCol } }
-          }
-        }
-      });
-    } catch (e) {}
-  });
-}
+      const history = [];
+      targetChat.messages.slice(-8, -1).forEach((m) => { if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }); });
+      const parts = [{ text: userText }];
+      const ytMatch = userText.match(/(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
+      if (ytMatch && ytMatch[1]) parts.push({ file_data: { file_uri: ytMatch[1] } });
+      currentAttachments.forEach((att) => parts.push({ inline_data: { mime_type: att.mime, data: att.base64 } }));
+      history.push({ role: "user", parts: parts });
 
-async function hydrateWikiImages(containerEl) {
-  const matches = [...containerEl.innerHTML.matchAll(/\[WIKI_IMG:\s*([^\]]+)\]/g)];
-  if (matches.length === 0) return;
-  const limited = matches.slice(0, 7);
-  matches.forEach((m) => { containerEl.innerHTML = containerEl.innerHTML.replace(m[0], ""); });
-  const fetchedItems = [];
-  for (const m of limited) {
-    const query = m[1].trim();
-    try {
-      const url = "https://en" + d + "wikipedia" + d + "org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(query) + "&gsrlimit=1&prop=pageimages&pithumbsize=500&format=json&origin=*";
-      const data = await (await fetch(url)).json();
-      const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-      if (pages[0]?.thumbnail?.source) fetchedItems.push({ src: pages[0].thumbnail.source, title: query });
-    } catch (e) {}
-  }
-  if (fetchedItems.length === 0) return;
-  const count = fetchedItems.length;
-  const sizeClass = count === 1 ? "count-1" : count === 2 ? "count-2" : count === 3 ? "count-3" : "count-many";
-  const gallery = document.createElement("div"); gallery.className = "wiki-gallery-grid " + sizeClass;
-  fetchedItems.forEach((item) => {
-    const card = document.createElement("div"); card.className = "wiki-thumb-item";
-    card.innerHTML = '<img src="' + item.src + '" alt="' + item.title + '" /><div class="wiki-thumb-caption">' + item.title + '</div>';
-    card.onclick = () => openImageStudio(item.src);
-    gallery.appendChild(card);
-  });
-  containerEl.prepend(gallery);
-}
+      let reply = null, lastErrMsg = "Connection error";
+      for (let i = 0; i < MODEL_LIST.length; i++) {
+        const res = await fetch(getModelUrl(MODEL_LIST[i]), {
+          method: "POST", signal, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: rules }] },
+            contents: history,
+            generationConfig: { maxOutputTokens: 8192, temperature: currentAttachments.length > 0 ? 0.4 : 0.7 }
+          })
+        });
 
 
 function enhanceCodeBlocks() {
