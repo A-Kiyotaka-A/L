@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>L.ai</title>
-    <link rel="icon" type="image/png" href="assets/logo.png?v=17" />
+    <link rel="icon" type="image/png" href="assets/logo.png?v=18" />
     <link rel="stylesheet" href="style.css" />
     <script>
       (function () {
@@ -27,13 +27,11 @@
     </script>
   </head>
   <body>
-    <!-- إشعار عائم أنيق للموقع (بديل alert) -->
     <div id="appToast" class="app-toast hide"></div>
 
-    <!-- نافذة منبثقة مخصصة لإعادة التسمية أو الحذف (بديل prompt/confirm) -->
     <div id="customModal" class="modal-backdrop hide">
       <div class="modal-card">
-        <h3 id="modalTitle">عنوان النافذة</h3>
+        <h3 id="modalTitle">عنوان</h3>
         <p id="modalDesc" class="hide"></p>
         <input type="text" id="modalInput" class="modal-input hide" autocomplete="off" />
         <div class="modal-actions">
@@ -102,22 +100,14 @@
         <section class="chat-messages hide" id="chatMessages"></section>
 
         <footer class="input-dock">
-          <!-- شريط معاينة الملف بتصميم رسمي منسق بلون الموقع -->
-          <div id="mediaPreviewBar" class="preview-bar hide">
-            <img id="previewThumb" src="" alt="Preview" />
-            <div class="preview-meta">
-              <span id="previewLabel" class="preview-title">ملف مرفق جاهز للإرسال</span>
-              <span class="preview-sub">جاهز للتحليل بواسطة L.ai</span>
-            </div>
-            <button type="button" id="removeAttachedMedia" class="preview-close-btn" title="إزالة الملف"><i class="bx bx-x"></i></button>
-          </div>
+          <!-- شريط معاينة حتى 3 ملفات مرفقة -->
+          <div id="mediaPreviewBar" class="preview-strip hide"></div>
 
           <form class="prompt-box" id="promptForm">
-            <input type="file" id="mediaUploadInput" accept="image/*,video/mp4,video/webm" class="hide" />
+            <input type="file" id="mediaUploadInput" accept="image/*,video/mp4,video/webm" multiple class="hide" />
             <input type="file" id="cameraCaptureInput" accept="image/*" capture="environment" class="hide" />
 
             <div class="plus-menu-wrapper">
-              <!-- بطاقة تنبيه الفيديو Pro فوق زر + مباشرة -->
               <div id="videoTooltip" class="feature-tooltip hide">
                 <i class="bx bx-lock-alt"></i>
                 <span>صناعة الفيديو تتطلب <strong>تصريح مطوّر (Pro)</strong></span>
@@ -130,7 +120,7 @@
               <div class="plus-dropdown hide" id="plusDropdown">
                 <button type="button" class="plus-item" id="optUploadMedia">
                   <i class="bx bx-paperclip"></i>
-                  <span>رفع مرفق</span>
+                  <span>رفع مرفق (حتى 3)</span>
                 </button>
                 <button type="button" class="plus-item mobile-only-opt" id="optCameraCapture">
                   <i class="bx bx-camera"></i>
