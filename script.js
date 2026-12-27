@@ -16,7 +16,7 @@ const I18N = {
     newChat: "محادثة جديدة",
     chatsCount: "المحادثات",
     welcomeTitle: "كيف أساعدك؟",
-    askPlaceholder: "اسأل L",
+    askPlaceholder: "اسأل  L",
     drawPlaceholder: "صف الصورة التي تريد إنشاءها...",
     uploadMedia: "رفع مرفق (حتى 3)",
     cameraCapture: "التقاط صورة بالكاميرا",
