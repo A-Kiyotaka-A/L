@@ -616,3 +616,33 @@ if (promptForm) {
 
 renderSidebar();
 renderMessages();
+"حدث خطأ في الاتصال بالخادم.");
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يصل رد من النموذج.";
+      targetChat.messages.push({ role: "model", text: reply });
+    }
+  } catch (err) {
+    if (err.name === "AbortError") {
+      targetChat.messages.push({ role: "model", text: "تم إيقاف الرد بناءً على طلبك.", isError: true });
+    } else {
+      targetChat.messages.push({ role: "model", text: err.message, isError: true });
+    }
+  } finally {
+    thinkingChatId = null;
+    currentAbortController = null;
+    syncSendButtonForActiveChat();
+    saveChats();
+    if (activeChatId === targetChat.id) renderMessages();
+  }
+}
+
+if (promptForm) {
+  promptForm.onsubmit = (e) => {
+    e.preventDefault();
+    if (thinkingChatId !== null) return;
+    handleSend(promptInput.value);
+  };
+}
+
+renderSidebar();
+renderMessages();
+
