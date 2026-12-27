@@ -351,13 +351,15 @@ function parseText(txt) {
 
 function renderInteractiveCharts(containerEl) {
   if (typeof Chart === "undefined") return;
-  containerEl.querySelectorAll("pre code").forEach((codeEl) => {
-    const raw = codeEl.innerText.trim();
-    const isChartLang = codeEl.className.includes("chart") || (raw.startsWith("{") && raw.includes('"datasets"') && raw.includes('"labels"'));
+  containerEl.querySelectorAll("pre").forEach((pre) => {
+    const codeEl = pre.querySelector("code");
+    const raw = (codeEl ? codeEl.textContent : pre.textContent).trim();
+    const isChartLang = (codeEl && codeEl.className.includes("chart")) || (raw.includes("{") && raw.includes('"datasets"') && raw.includes('"labels"'));
     if (!isChartLang) return;
     try {
-      const cfg = JSON.parse(raw);
-      const pre = codeEl.parentElement;
+      const jsonStart = raw.indexOf("{"), jsonEnd = raw.lastIndexOf("}");
+      if (jsonStart === -1 || jsonEnd === -1) return;
+      const cfg = JSON.parse(raw.slice(jsonStart, jsonEnd + 1).replace(/,\s*([}\]])/g, "$1"));
       const wrap = document.createElement("div"); wrap.className = "chart-box-wrap";
       const canvas = document.createElement("canvas"); wrap.appendChild(canvas); pre.replaceWith(wrap);
       const isLight = document.body.classList.contains("light_mode");
@@ -576,7 +578,7 @@ async function handleSend(rawText) {
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Language: Respond in " + selectedLangName + " with proper grammar and punctuation.\n2. Interactive Charts: When the user asks to plot a mathematical function (like f(x)), curve, bar chart, or pie chart, output a valid JSON code block wrapped in ```chart ... ``` with exact structure: {\"type\":\"line\",\"title\":\"Chart Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}. Type can be line, bar, pie, or doughnut.\n3. Real-World Visuals: When explaining real people, landmarks, animals, or scientific objects, include up to 4 tags like [WIKI_IMG: Exact English Wikipedia Search Term] on separate lines.\n4. Tables & Formatting: Always use clean Markdown tables (with | header | and | --- |) for comparisons and structured data. Write math/science symbols directly without $ signs.";
+      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Language: Respond in " + selectedLangName + " with proper grammar and punctuation.\n2. Built-in Web Image Fetcher: You HAVE a built-in live image viewer! Whenever the user asks for photos/images of real things (animals, people, landmarks, objects, nature) OR when explaining them, NEVER say you cannot fetch or show images. Instead, output 1 to 7 tags in this exact format: [WIKI_IMG: Exact English Wikipedia Title] (for example: [WIKI_IMG: Crocodile]). The system automatically renders them as real photos.\n3. Interactive Charts: When the user asks to plot a mathematical function (like f(x)), curve, bar chart, or pie chart, output a valid JSON code block wrapped in ```chart and ``` with exact structure: {\"type\":\"line\",\"title\":\"Chart Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}. Valid types: line, bar, pie, doughnut. Do not add comments inside JSON.\n4. Tables: Use Markdown tables ONLY when genuinely needed (such as comparing multiple items, statistical data, or multi-attribute schedules). Do NOT use tables for simple answers or casual chat.\n5. Formatting: Write math and chemistry symbols directly in Unicode (like π, √, x², H₂O) without $ signs.";
 
       const history = [{ role: "user", parts: [{ text: rules }] }, { role: "model", parts: [{ text: "Understood! Ready to assist in " + selectedLangName + "." }] }];
       targetChat.messages.slice(-6, -1).forEach((m) => { if (!m.imageUrl && !m.isError) history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }); });
