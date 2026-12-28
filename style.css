@@ -552,3 +552,6 @@ body.light_mode .deleted-msg-banner {
 }
 .deleted-banner-close:hover { background: rgba(239, 68, 68, 0.2); }
 .del-user-msg-btn:hover { color: #f87171 !important; }
+
+
+.hl-accent { background: var(--theme-accent-soft); color: var(--theme-accent); border-bottom: 2px solid var(--theme-accent); }
