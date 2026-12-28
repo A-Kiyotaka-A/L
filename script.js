@@ -818,7 +818,8 @@ function renderMessages() {
           else userHtml += '<div style="background:rgba(255,255,255,0.1); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">' + att.name + '</div>';
         });
       }
-          const hasBotReply = chat.messages[idx + 1] && chat.messages[idx + 1].role === "model";
+             userHtml += '<div>' + m.text + '</div>'; 
+      const hasBotReply = chat.messages[idx + 1] && chat.messages[idx + 1].role === "model";
       const delBtnHtml = hasBotReply
         ? '<button type="button" class="action-chip-btn del-user-msg-btn" title="حذف الرسالة"><i class="bx bx-trash"></i></button>'
         : '';
