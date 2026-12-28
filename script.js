@@ -577,7 +577,7 @@ const DELETED_LABELS = {
 
 function parseText(txt) {
   let cleaned = cleanScientificText(txt);
-  const markerColors = ["hl-yellow", "hl-green", "hl-blue", "hl-pink", "hl-purple"];
+  const markerColors = ["hl-accent", "hl-accent", "hl-blue", "hl-green", "hl-pink", "hl-purple", "hl-yellow"];
   let mIdx = 0;
 
   cleaned = cleaned.replace(/==([^=\n]+)==/g, (_, word) => {
@@ -595,7 +595,6 @@ function parseText(txt) {
   }
   return cleaned;
 }
-
 
 function renderInteractiveCharts(containerEl) {
   containerEl.querySelectorAll("pre").forEach((pre) => {
@@ -619,25 +618,78 @@ function renderInteractiveCharts(containerEl) {
 
       const wrap = document.createElement("div");
       wrap.className = "chart-box-wrap";
+      const dpr = Math.max(2, window.devicePixelRatio || 2);
+      const cssW = 520, cssH = 270;
       const canvas = document.createElement("canvas");
-      canvas.width = 540; canvas.height = 260;
-      canvas.style.width = "100%"; canvas.style.height = "auto";
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+      canvas.style.width = "100%";
+      canvas.style.maxWidth = cssW + "px";
+      canvas.style.height = "auto";
       wrap.appendChild(canvas);
       pre.replaceWith(wrap);
 
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
       const isLight = document.body.classList.contains("light_mode");
-      const textCol = isLight ? "#334155" : "#cbd5e1";
-      const gridCol = isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)";
+      const textCol = isLight ? "#1e293b" : "#f1f5f9";
+      const gridCol = isLight ? "rgba(0,0,0,0.09)" : "rgba(255,255,255,0.09)";
       const accent = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#60a5fa";
       const lineCol = accent === "#ffffff" ? "#60a5fa" : accent;
-      const palette = [lineCol, "#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6"];
+      const palette = [lineCol, "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4", "#ef4444"];
 
-      const ctx = canvas.getContext("2d");
-      const labels = cfg.labels || [], ds = (cfg.datasets && cfg.datasets[0]) || { data: [] }, vals = (ds.data || []).map(Number);
-      const padL = 46, padR = 20, padT = 36, padB = 34, w = canvas.width - padL - padR, h = canvas.height - padT - padB;
+      const labels = cfg.labels || [];
+      const ds = (cfg.datasets && cfg.datasets[0]) || { data: [] };
+      const vals = (ds.data || []).map(Number);
+
+      ctx.fillStyle = textCol;
+      ctx.font = "bold 14px Cairo, sans-serif";
+      ctx.textAlign = "center";
+      if (cfg.title) ctx.fillText(cfg.title, cssW / 2, 22);
+
+      if (cfg.type === "pie" || cfg.type === "doughnut") {
+        const total = vals.reduce((a, b) => a + Math.max(0, b), 0) || 1;
+        const cx = cssW * 0.36, cy = cssH * 0.56, r = Math.min(cssW, cssH) * 0.34;
+        let startAng = -Math.PI / 2;
+
+        vals.forEach((v, i) => {
+          const slice = (Math.max(0, v) / total) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, startAng, startAng + slice);
+          ctx.closePath();
+          ctx.fillStyle = palette[i % palette.length];
+          ctx.fill();
+          ctx.strokeStyle = isLight ? "#ffffff" : "#1e1f22";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          startAng += slice;
+        });
+
+        if (cfg.type === "doughnut") {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
+          ctx.fillStyle = isLight ? "#ffffff" : "#212121";
+          ctx.fill();
+        }
+
+        vals.forEach((v, i) => {
+          const ly = 54 + i * 24;
+          if (ly > cssH - 12) return;
+          const pct = Math.round((Math.max(0, v) / total) * 100);
+          ctx.fillStyle = palette[i % palette.length];
+          ctx.fillRect(cssW * 0.64, ly - 10, 12, 12);
+          ctx.fillStyle = textCol;
+          ctx.font = "600 12px Cairo, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText((labels[i] || ("Item " + (i + 1))) + " (" + pct + "%)", cssW * 0.64 + 18, ly);
+        });
+        return;
+      }
+
+      const padL = 48, padR = 22, padT = 38, padB = 34, w = cssW - padL - padR, h = cssH - padT - padB;
       const minV = Math.min(0, ...vals), maxV = Math.max(1, ...vals), range = (maxV - minV) || 1;
-      ctx.fillStyle = textCol; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
-      if (cfg.title) ctx.fillText(cfg.title, canvas.width / 2, 20);
       ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
       for (let g = 0; g <= 4; g++) {
         const gy = padT + (h * g) / 4;
@@ -647,7 +699,7 @@ function renderInteractiveCharts(containerEl) {
       }
       const stepX = vals.length > 1 ? w / (vals.length - 1) : w / 2;
       if (cfg.type === "bar") {
-        const bw = Math.min(36, (w / Math.max(1, vals.length)) * 0.6);
+        const bw = Math.min(38, (w / Math.max(1, vals.length)) * 0.58);
         vals.forEach((v, i) => {
           const x = padL + (w / vals.length) * i + (w / vals.length - bw) / 2;
           const y = padT + h - ((v - minV) / range) * h, y0 = padT + h - ((0 - minV) / range) * h;
@@ -657,7 +709,8 @@ function renderInteractiveCharts(containerEl) {
           if (labels[i] !== undefined) ctx.fillText(String(labels[i]), x + bw / 2, padT + h + 18);
         });
       } else {
-        ctx.strokeStyle = lineCol; ctx.lineWidth = 2.5; ctx.beginPath();
+        ctx.strokeStyle = lineCol; ctx.lineWidth = 2.8; ctx.lineJoin = "round"; ctx.lineCap = "round";
+        ctx.beginPath();
         vals.forEach((v, i) => {
           const x = padL + i * stepX, y = padT + h - ((v - minV) / range) * h;
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -665,7 +718,7 @@ function renderInteractiveCharts(containerEl) {
         ctx.stroke();
         vals.forEach((v, i) => {
           const x = padL + i * stepX, y = padT + h - ((v - minV) / range) * h;
-          ctx.fillStyle = lineCol; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = lineCol; ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = textCol; ctx.textAlign = "center";
           if (labels[i] !== undefined) ctx.fillText(String(labels[i]), x, padT + h + 18);
         });
@@ -673,7 +726,6 @@ function renderInteractiveCharts(containerEl) {
     } catch (e) {}
   });
 }
-
 
 function enhanceCodeBlocks() {
   document.querySelectorAll("pre").forEach((pre) => {
