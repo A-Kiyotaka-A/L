@@ -429,9 +429,7 @@ pre { position: relative; direction: ltr; text-align: left; background: #0d1117;
   .chat-messages { padding: 14px 14px 140px; }
   .input-dock { padding: 8px 12px 12px; }
 }
-
-
-/* 1. ترتيب الشعار في اليسار وأمامه L2.1-Plus بخط سميك ونيوني ضبابي متغير اللون */
+/* 1. ترتيب الشعار في اليسار وتكبيره مع تقريب عبارة L2.1-Plus النيونية الضبابية */
 .brand {
   display: flex;
   align-items: center;
@@ -439,11 +437,16 @@ pre { position: relative; direction: ltr; text-align: left; background: #0d1117;
   direction: ltr;
 }
 
+.brand__logo {
+  width: 50px !important;
+  height: 50px !important;
+}
+
 .sidebar-neon-title {
-  margin-left: 26px; /* مسافة تعادل 5 حروف تقريباً عن الشعار */
+  margin-left: 12px !important;
   font-family: "Inter", sans-serif;
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   letter-spacing: 0.3px;
   color: var(--theme-accent);
   text-shadow: 0 0 8px var(--theme-accent), 0 0 18px var(--theme-accent-soft);
@@ -479,4 +482,3 @@ pre { position: relative; direction: ltr; text-align: left; background: #0d1117;
     max-width: 85vw;
   }
 }
-
