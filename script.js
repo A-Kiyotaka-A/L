@@ -1,7 +1,7 @@
 const ENCODED_API_KEY = "QVEuQWI4Uk42S0ZzZnJyVDA2TjdhY3hXSTdhbEdrazR0RTRIQ0Ffc09ELU9zYll0d21YS3c=";
 const d = ".";
 const API_BASE_URL = "https://generativelanguage" + d + "googleapis" + d + "com/v1beta/models";
-const MODEL_LIST = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const MODEL_LIST = ["gemini-3.5-flash-lite", "gemini-3-flash-preview"];
 
 function getModelUrl(modelName) {
   return API_BASE_URL + "/" + modelName + ":generateContent?key=" + atob(ENCODED_API_KEY);
@@ -73,19 +73,8 @@ I18N.ja = {
   waitImgErr: "次の画像を生成するまで {s} 秒お待ちください", stoppedMsg: "リクエストにより応答を停止しました。"
 };
 
-const DELETED_LABELS = {
-  ar: "تم إزالة الرسالة",
-  en: "Message removed",
-  fr: "Message supprimé",
-  ja: "メッセージが削除されました"
-};
-
-const SOFT_ACCENTS = [
-  "#ffffff", "#93c5fd", "#fca5a5", "#86efac", "#fde047",
-  "#d8b4fe", "#f9a8d4", "#5eead4", "#fdba74", "#a5b4fc",
-  "#cbd5e1", "#67e8f9", "#bef264", "#f0abfc", "#fda4af",
-  "#7dd3fc", "#fcd34d", "#c4b5fd", "#6ee7b7", "#fed7aa"
-];
+const DELETED_LABELS = { ar: "تم إزالة الرسالة", en: "Message removed", fr: "Message supprimé", ja: "メッセージが削除されました" };
+const SOFT_ACCENTS = ["#ffffff", "#93c5fd", "#fca5a5", "#86efac", "#fde047", "#d8b4fe", "#f9a8d4", "#5eead4", "#fdba74", "#a5b4fc", "#cbd5e1", "#67e8f9", "#bef264", "#f0abfc", "#fda4af", "#7dd3fc", "#fcd34d", "#c4b5fd", "#6ee7b7", "#fed7aa"];
 
 let currentLang = localStorage.getItem("lai_lang") || "ar";
 if (!I18N[currentLang]) currentLang = "ar";
@@ -122,7 +111,6 @@ const optCreateVideo = document.getElementById("optCreateVideo");
 const imageModeChip = document.getElementById("imageModeChip");
 const closeImageModeBtn = document.getElementById("closeImageModeBtn");
 const videoTooltip = document.getElementById("videoTooltip");
-
 const mediaUploadInput = document.getElementById("mediaUploadInput");
 const cameraCaptureInput = document.getElementById("cameraCaptureInput");
 const mediaPreviewBar = document.getElementById("mediaPreviewBar");
@@ -161,10 +149,7 @@ function applyLanguage(lang, skipRender) {
   });
   promptInput.placeholder = isDrawMode ? t("drawPlaceholder") : t("askPlaceholder");
   document.querySelectorAll(".lang-choice-btn").forEach((btn) => btn.classList.toggle("active", btn.getAttribute("data-lang") === lang));
-  if (!skipRender) {
-    renderSidebar();
-    renderMessages();
-  }
+  if (!skipRender) { renderSidebar(); renderMessages(); }
 }
 
 
@@ -182,18 +167,12 @@ if (swatchesGrid) {
 }
 
 const settingsModal = document.getElementById("settingsModal");
-document.getElementById("openSettingsBtn").onclick = () => {
-  if (window.innerWidth <= 820) collapseSidebarOutside();
-  settingsModal.classList.remove("hide");
-};
+document.getElementById("openSettingsBtn").onclick = () => { if (window.innerWidth <= 820) collapseSidebarOutside(); settingsModal.classList.remove("hide"); };
 document.getElementById("closeSettingsBtn").onclick = () => settingsModal.classList.add("hide");
 settingsModal.onclick = (e) => { if (e.target === settingsModal) settingsModal.classList.add("hide"); };
-
 document.getElementById("modeDarkBtn").onclick = () => applyThemeMode("dark");
 document.getElementById("modeLightBtn").onclick = () => applyThemeMode("light");
-document.querySelectorAll(".lang-choice-btn").forEach((btn) => {
-  btn.onclick = () => applyLanguage(btn.getAttribute("data-lang"));
-});
+document.querySelectorAll(".lang-choice-btn").forEach((btn) => { btn.onclick = () => applyLanguage(btn.getAttribute("data-lang")); });
 
 function showAppToast(msg, isError) {
   const toast = document.getElementById("appToast");
@@ -205,21 +184,13 @@ function showAppToast(msg, isError) {
 }
 
 function openCustomModal({ title, desc, showInput, defaultValue, isDanger, onConfirm }) {
-  const modal = document.getElementById("customModal");
-  const mTitle = document.getElementById("modalTitle");
-  const mDesc = document.getElementById("modalDesc");
-  const mInput = document.getElementById("modalInput");
-  const cancelBtn = document.getElementById("modalCancelBtn");
-  const confirmBtn = document.getElementById("modalConfirmBtn");
-
+  const modal = document.getElementById("customModal"), mTitle = document.getElementById("modalTitle"), mDesc = document.getElementById("modalDesc"), mInput = document.getElementById("modalInput"), cancelBtn = document.getElementById("modalCancelBtn"), confirmBtn = document.getElementById("modalConfirmBtn");
   mTitle.innerText = title;
   if (desc) { mDesc.innerText = desc; mDesc.classList.remove("hide"); } else { mDesc.classList.add("hide"); }
   if (showInput) { mInput.value = defaultValue || ""; mInput.classList.remove("hide"); } else { mInput.classList.add("hide"); }
-
   confirmBtn.className = "modal-btn " + (isDanger ? "danger" : "confirm");
   modal.classList.remove("hide");
   if (showInput) setTimeout(() => mInput.focus(), 50);
-
   const close = () => modal.classList.add("hide");
   cancelBtn.onclick = close;
   modal.onclick = (e) => { if (e.target === modal) close(); };
@@ -227,33 +198,14 @@ function openCustomModal({ title, desc, showInput, defaultValue, isDanger, onCon
 }
 
 function collapseSidebarOutside() {
-  if (window.innerWidth <= 820) {
-    sidebarEl.classList.remove("open");
-    if (sidebarOverlay) sidebarOverlay.classList.add("hide");
-  } else if (!sidebarEl.classList.contains("collapsed")) {
-    sidebarEl.classList.add("collapsed");
-  }
+  if (window.innerWidth <= 820) { sidebarEl.classList.remove("open"); if (sidebarOverlay) sidebarOverlay.classList.add("hide"); }
+  else if (!sidebarEl.classList.contains("collapsed")) { sidebarEl.classList.add("collapsed"); }
 }
 
 if (sidebarOverlay) sidebarOverlay.onclick = collapseSidebarOutside;
-if (mainArea) {
-  mainArea.addEventListener("click", (e) => {
-    if (!e.target.closest("#openSidebarMobile") && !e.target.closest("#sidebar")) collapseSidebarOutside();
-  });
-}
-
-document.getElementById("openSidebarMobile").onclick = (e) => {
-  e.stopPropagation();
-  sidebarEl.classList.remove("collapsed");
-  sidebarEl.classList.add("open");
-  if (sidebarOverlay) sidebarOverlay.classList.remove("hide");
-};
-
-document.getElementById("toggleSidebar").onclick = (e) => {
-  e.stopPropagation();
-  if (window.innerWidth <= 820) collapseSidebarOutside();
-  else sidebarEl.classList.toggle("collapsed");
-};
+if (mainArea) mainArea.addEventListener("click", (e) => { if (!e.target.closest("#openSidebarMobile") && !e.target.closest("#sidebar")) collapseSidebarOutside(); });
+document.getElementById("openSidebarMobile").onclick = (e) => { e.stopPropagation(); sidebarEl.classList.remove("collapsed"); sidebarEl.classList.add("open"); if (sidebarOverlay) sidebarOverlay.classList.remove("hide"); };
+document.getElementById("toggleSidebar").onclick = (e) => { e.stopPropagation(); if (window.innerWidth <= 820) collapseSidebarOutside(); else sidebarEl.classList.toggle("collapsed"); };
 
 
 document.addEventListener("click", (e) => {
@@ -338,7 +290,6 @@ function handleFilesSelect(fileList) {
 
 optUploadMedia.onclick = () => { plusDropdown.classList.add("hide"); mediaUploadInput.click(); };
 mediaUploadInput.onchange = (e) => handleFilesSelect(e.target.files);
-
 if (optCameraCapture && cameraCaptureInput) {
   optCameraCapture.onclick = () => { plusDropdown.classList.add("hide"); cameraCaptureInput.click(); };
   cameraCaptureInput.onchange = (e) => handleFilesSelect(e.target.files);
@@ -525,7 +476,6 @@ function parseText(txt) {
   }
   return cleaned;
 }
-
 
 
 function svgToPngAndOpen(svgEl) {
@@ -748,19 +698,10 @@ function renderSidebar() {
   });
 }
 
-
-
 function renderMessages() {
   const chat = getActiveChat();
-  if (!chat || chat.messages.length === 0) {
-    welcomeScreen.classList.remove("hide");
-    chatMessagesEl.classList.add("hide");
-    chatMessagesEl.innerHTML = "";
-    return;
-  }
-  welcomeScreen.classList.add("hide");
-  chatMessagesEl.classList.remove("hide");
-  chatMessagesEl.innerHTML = "";
+  if (!chat || chat.messages.length === 0) { welcomeScreen.classList.remove("hide"); chatMessagesEl.classList.add("hide"); chatMessagesEl.innerHTML = ""; return; }
+  welcomeScreen.classList.add("hide"); chatMessagesEl.classList.remove("hide"); chatMessagesEl.innerHTML = "";
 
   chat.messages.forEach((m, idx) => {
     const msgDiv = document.createElement("div");
@@ -768,11 +709,7 @@ function renderMessages() {
     if (m.role === "deleted_notice") {
       msgDiv.className = "msg msg--user";
       msgDiv.innerHTML = '<div class="deleted-msg-banner"><span>' + (DELETED_LABELS[currentLang] || DELETED_LABELS.ar) + '</span><button type="button" class="deleted-banner-close" title="إخفاء"><i class="bx bx-x"></i></button></div>';
-      msgDiv.querySelector(".deleted-banner-close").onclick = () => {
-        chat.messages.splice(idx, 1);
-        saveChats();
-        renderMessages();
-      };
+      msgDiv.querySelector(".deleted-banner-close").onclick = () => { chat.messages.splice(idx, 1); saveChats(); renderMessages(); };
       chatMessagesEl.appendChild(msgDiv);
       return;
     }
@@ -815,16 +752,7 @@ function renderMessages() {
       if (!m.isError) botHtml += '<div class="thought-done-header"><i class="bx bx-bulb bulb-icon"></i><span>' + t("thoughtDone") + '</span></div>';
       if (m.imageUrl) botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" class="chat-generated-img" /></div>';
       else if (m.isError) botHtml += '<div class="msg__error-box"><i class="bx bx-error-circle" style="font-size:1.25rem;"></i><span>' + m.text + '</span></div>';
-      else {
-        botHtml += '<div class="msg__bot-content">' + parseText(m.text) + '</div>';
-        if (m.sources && m.sources.length > 0) {
-          botHtml += '<div class="grounding-sources-bar">';
-          m.sources.forEach((s) => {
-            botHtml += '<a href="' + s.uri + '" target="_blank" rel="noopener noreferrer" class="grounding-source-chip"><i class="bx bx-link-external"></i><span>' + s.title + '</span></a>';
-          });
-          botHtml += '</div>';
-        }
-      }
+      else botHtml += '<div class="msg__bot-content">' + parseText(m.text) + '</div>';
 
       const likeClass = m.liked ? "action-chip-btn like-btn liked" : "action-chip-btn like-btn";
       const actionsHtml = !m.imageUrl ? '<div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button><button type="button" class="' + likeClass + '"><i class="bx ' + (m.liked ? 'bxs-like' : 'bx-like') + '"></i></button><button type="button" class="action-chip-btn regen-btn"><i class="bx bx-refresh"></i></button></div>' : '';
@@ -833,6 +761,153 @@ function renderMessages() {
       const botContentEl = msgDiv.querySelector(".msg__bot-content");
       if (botContentEl && !m.imageUrl && !m.isError) { renderInteractiveCharts(botContentEl); hydrateWikiImages(botContentEl); }
 
+      const genImg = msgDiv.querySelector(".chat-generated-img");
+      if (genImg) genImg.onclick = () => openMediaStudio(m.imageUrl, "image");
+      const likeBtn = msgDiv.querySelector(".like-btn");
+      if (likeBtn) likeBtn.onclick = () => { m.liked = !m.liked; saveChats(); renderMessages(); };
+      const regenBtn = msgDiv.querySelector(".regen-btn");
+      if (regenBtn) regenBtn.onclick = () => {
+        if (thinkingChatId !== null) return;
+        const prevUserMsg = chat.messages[idx - 1];
+
+
+        async function hydrateWikiImages(containerEl) {
+  const matches = [...containerEl.textContent.matchAll(/\[WIKI_IMG:\s*([^\]]+)\]/g)];
+  if (matches.length === 0) return;
+
+  const walker = document.createTreeWalker(containerEl, NodeFilter.SHOW_TEXT);
+  const textNodes = new Array();
+  let node;
+  while ((node = walker.nextNode())) textNodes.push(node);
+  textNodes.forEach((tn) => { tn.nodeValue = tn.nodeValue.replace(/\[WIKI_IMG:\s*[^\]]+\]/g, "").trim(); });
+
+  const limited = matches.slice(0, 7);
+  const fetchedItems = new Array();
+  for (const m of limited) {
+    const query = m[1].trim();
+    try {
+      const url = "https://commons" + d + "wikimedia" + d + "org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+" + encodeURIComponent(query) + "&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=600&format=json&origin=*";
+      const data = await (await fetch(url)).json();
+      const pages = data?.query?.pages ? Object.values(data.query.pages) : new Array();
+      const info = pages[0]?.imageinfo?.[0];
+      if (info?.thumburl || info?.url) fetchedItems.push({ src: info.thumburl || info.url, title: query });
+    } catch (e) {}
+  }
+  if (fetchedItems.length === 0) return;
+
+  const gallery = document.createElement("div");
+  gallery.className = "wiki-gallery-grid";
+  fetchedItems.forEach((item) => {
+    const card = document.createElement("div");
+    card.className = "wiki-thumb-item";
+    card.innerHTML = '<img src="' + item.src + '" alt="' + item.title + '" /><div class="wiki-thumb-caption">' + item.title + '</div>';
+    card.onclick = () => openMediaStudio(item.src, "image");
+    gallery.appendChild(card);
+  });
+  containerEl.prepend(gallery);
+}
+
+
+        function enhanceCodeBlocks() {
+  document.querySelectorAll("pre").forEach((pre) => {
+    if (pre.querySelector(".code-copy-header") || pre.querySelector("code.language-chart") || pre.querySelector("code.language-svg") || pre.innerText.includes('"datasets"')) return;
+    const codeEl = pre.querySelector("code");
+    if (!codeEl) return;
+    const lang = [...codeEl.classList].find(c => c.startsWith("language-"))?.replace("language-", "") || "Code";
+    const header = document.createElement("div");
+    header.className = "code-copy-header";
+    header.innerHTML = '<span>' + lang.toUpperCase() + '</span><button type="button" class="code-copy-btn"><i class="bx bx-copy"></i> Copy</button>';
+    const btn = header.querySelector(".code-copy-btn");
+    btn.onclick = () => {
+      navigator.clipboard.writeText(codeEl.innerText);
+      btn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i> Copied';
+      setTimeout(() => { btn.innerHTML = '<i class="bx bx-copy"></i> Copy'; }, 1800);
+    };
+    pre.appendChild(header);
+  });
+}
+
+function renderSidebar() {
+  chatCounterEl.innerText = t("chatsCount") + " (" + chats.length + "/3)";
+  chatSlotsEl.innerHTML = "";
+  chats.forEach((chat) => {
+    const div = document.createElement("div");
+    div.className = "chat-slot" + (chat.id === activeChatId ? " active" : "");
+    const isMenuOpen = openDropdownId === chat.id;
+    const dropdownHtml = isMenuOpen
+      ? '<div class="slot-dropdown"><button type="button" class="rename-opt"><i class="bx bx-pencil"></i> ' + t("renameTitle") + '</button><button type="button" class="del-opt"><i class="bx bx-trash"></i> ' + t("deleteTitle") + '</button></div>'
+      : '';
+    div.innerHTML = '<div class="chat-slot__left"><i class="bx bx-message-square-detail"></i><span class="chat-slot__title hide-on-collapse">' + chat.title + '</span></div><button type="button" class="dots-menu-btn hide-on-collapse"><i class="bx bx-dots-vertical-rounded"></i></button>' + dropdownHtml;
+    div.onclick = () => { activeChatId = chat.id; openDropdownId = null; syncSendButtonForActiveChat(); renderSidebar(); renderMessages(); if (window.innerWidth <= 820) collapseSidebarOutside(); };
+    div.querySelector(".dots-menu-btn").onclick = (e) => { e.stopPropagation(); openDropdownId = isMenuOpen ? null : chat.id; renderSidebar(); };
+    if (isMenuOpen) {
+      div.querySelector(".rename-opt").onclick = (e) => {
+        e.stopPropagation(); openDropdownId = null; renderSidebar();
+        openCustomModal({ title: t("renameTitle"), showInput: true, defaultValue: chat.title, onConfirm: (newName) => { if (newName) { chat.title = newName; saveChats(); renderSidebar(); } } });
+      };
+      div.querySelector(".del-opt").onclick = (e) => {
+        e.stopPropagation(); openDropdownId = null; renderSidebar();
+        openCustomModal({ title: t("deleteTitle"), desc: t("deleteDesc"), isDanger: true, onConfirm: () => {
+          chats = chats.filter(c => c.id !== chat.id);
+          if (chats.length === 0) chats = [{ id: Date.now(), title: t("newChat"), messages: new Array() }];
+          if (activeChatId === chat.id) activeChatId = chats[0].id;
+          saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
+        }});
+      };
+    }
+    chatSlotsEl.appendChild(div);
+  });
+}
+
+
+        function renderMessages() {
+  const chat = getActiveChat();
+  if (!chat || chat.messages.length === 0) { welcomeScreen.classList.remove("hide"); chatMessagesEl.classList.add("hide"); chatMessagesEl.innerHTML = ""; return; }
+  welcomeScreen.classList.add("hide"); chatMessagesEl.classList.remove("hide"); chatMessagesEl.innerHTML = "";
+
+  chat.messages.forEach((m, idx) => {
+    const msgDiv = document.createElement("div");
+    if (m.role === "deleted_notice") {
+      msgDiv.className = "msg msg--user";
+      msgDiv.innerHTML = '<div class="deleted-msg-banner"><span>' + (DELETED_LABELS[currentLang] || DELETED_LABELS.ar) + '</span><button type="button" class="deleted-banner-close" title="إخفاء"><i class="bx bx-x"></i></button></div>';
+      msgDiv.querySelector(".deleted-banner-close").onclick = () => { chat.messages.splice(idx, 1); saveChats(); renderMessages(); };
+      chatMessagesEl.appendChild(msgDiv);
+      return;
+    }
+
+    msgDiv.className = "msg " + (m.role === "user" ? "msg--user" : "msg--bot");
+    if (m.role === "user") {
+      let userHtml = "";
+      if (m.attachments && m.attachments.length > 0) {
+        m.attachments.forEach((att, aIdx) => {
+          if (att.type === "image" && att.previewUrl) userHtml += '<img src="' + att.previewUrl + '" class="user-att-media" data-aidx="' + aIdx + '" style="max-width:210px; border-radius:12px; display:block; margin-bottom:8px; cursor:zoom-in;" />';
+          else if (att.previewUrl) userHtml += '<div class="user-att-video" data-aidx="' + aIdx + '" style="background:rgba(255,255,255,0.12); padding:8px 12px; border-radius:10px; font-size:0.84rem; margin-bottom:8px; cursor:pointer; display:flex; align-items:center; gap:6px;"><i class="bx bx-play-circle" style="font-size:1.2rem;"></i><span>' + att.name + '</span></div>';
+        });
+      }
+      userHtml += '<div>' + m.text + '</div>';
+      const hasBotReply = chat.messages[idx + 1] && chat.messages[idx + 1].role === "model";
+      const delBtnHtml = hasBotReply ? '<button type="button" class="action-chip-btn del-user-msg-btn" title="حذف الرسالة"><i class="bx bx-trash"></i></button>' : '';
+      msgDiv.innerHTML = '<div class="msg__user-bubble">' + userHtml + '</div><div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button>' + delBtnHtml + '</div>';
+
+      msgDiv.querySelectorAll(".user-att-media").forEach((imgEl) => { imgEl.onclick = () => openMediaStudio(imgEl.src, "image"); });
+      msgDiv.querySelectorAll(".user-att-video").forEach((vidEl) => {
+        vidEl.onclick = () => { const att = m.attachments[Number(vidEl.getAttribute("data-aidx"))]; if (att && att.previewUrl) openMediaStudio(att.previewUrl, "video"); };
+      });
+      const delBtn = msgDiv.querySelector(".del-user-msg-btn");
+      if (delBtn) delBtn.onclick = () => { if (thinkingChatId !== null) return; chat.messages.splice(idx, 2, { role: "deleted_notice" }); saveChats(); renderMessages(); };
+    } else {
+      let botHtml = "";
+      if (!m.isError) botHtml += '<div class="thought-done-header"><i class="bx bx-bulb bulb-icon"></i><span>' + t("thoughtDone") + '</span></div>';
+      if (m.imageUrl) botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" class="chat-generated-img" /></div>';
+      else if (m.isError) botHtml += '<div class="msg__error-box"><i class="bx bx-error-circle" style="font-size:1.25rem;"></i><span>' + m.text + '</span></div>';
+      else botHtml += '<div class="msg__bot-content">' + parseText(m.text) + '</div>';
+
+      const likeClass = m.liked ? "action-chip-btn like-btn liked" : "action-chip-btn like-btn";
+      const actionsHtml = !m.imageUrl ? '<div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button><button type="button" class="' + likeClass + '"><i class="bx ' + (m.liked ? 'bxs-like' : 'bx-like') + '"></i></button><button type="button" class="action-chip-btn regen-btn"><i class="bx bx-refresh"></i></button></div>' : '';
+      msgDiv.innerHTML = botHtml + actionsHtml;
+
+      const botContentEl = msgDiv.querySelector(".msg__bot-content");
+      if (botContentEl && !m.imageUrl && !m.isError) { renderInteractiveCharts(botContentEl); hydrateWikiImages(botContentEl); }
       const genImg = msgDiv.querySelector(".chat-generated-img");
       if (genImg) genImg.onclick = () => openMediaStudio(m.imageUrl, "image");
       const likeBtn = msgDiv.querySelector(".like-btn");
@@ -856,9 +931,9 @@ function renderMessages() {
 }
 
 
-document.getElementById("newChatBtn").onclick = () => {
+        document.getElementById("newChatBtn").onclick = () => {
   if (chats.length >= 3) { showAppToast(t("maxChatsErr"), true); return; }
-  const nc = { id: Date.now(), title: t("newChat"), messages: [] };
+  const nc = { id: Date.now(), title: t("newChat"), messages: new Array() };
   chats.push(nc); activeChatId = nc.id; saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
 };
 
@@ -892,7 +967,6 @@ function stampImageWithBrand(rawImgUrl) {
         const ctx = c.getContext("2d");
         ctx.drawImage(img, 0, 0, w, h);
 
-        // مستطيل أسود قاتم ملتصق بالزاوية السفلية اليمنى تماماً
         const boxW = Math.round(w * 0.27), boxH = Math.round(h * 0.068);
         const bx = w - boxW, by = h - boxH;
         const accent = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#60a5fa";
@@ -913,9 +987,7 @@ function stampImageWithBrand(rawImgUrl) {
         ctx.fillText("L2.1-Plus", bx + boxW / 2, by + boxH / 2 + 1);
 
         resolve(c.toDataURL("image/png"));
-      } catch (e) {
-        resolve(rawImgUrl);
-      }
+      } catch (e) { resolve(rawImgUrl); }
     };
     img.onerror = () => resolve(rawImgUrl);
     img.src = rawImgUrl;
@@ -937,7 +1009,7 @@ async function generateAndShowImage(promptEn, label, chat) {
 }
 
 
-async function handleSend(rawText) {
+        async function handleSend(rawText) {
   const text = (rawText || "").trim();
   if ((!text && attachedFiles.length === 0) || thinkingChatId !== null) return;
 
@@ -960,7 +1032,7 @@ async function handleSend(rawText) {
   const signal = currentAbortController.signal;
 
   const currentAttachments = [...attachedFiles];
-  attachedFiles = [];
+  attachedFiles = new Array();
   renderAttachmentPreviews();
 
   const userText = text || "Analyze attachments";
@@ -981,22 +1053,22 @@ async function handleSend(rawText) {
     chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
   }
 
-   const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3-flash-preview"];
+  const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3-flash-preview"];
 
   try {
     if (isDirectImg) {
-      const trRes = await fetch(getModelUrl(FALLBACK_MODELS[0]), {
+      const trRes = await fetch(getModelUrl(FALLBACK_MODELS.at(0)), {
         method: "POST", signal, headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Translate to detailed English image prompt only: " + text }] }] })
       });
       const trData = await trRes.json();
-      const eng = trData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || text;
+      const eng = trData?.candidates?.at(0)?.content?.parts?.at(0)?.text?.trim() || text;
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete answers without truncation.\n2. Clickable Blue Links: Whenever mentioning websites, resources, or search results, include real clickable Markdown links [Site Name](https://url) naturally.\n3. Optional Web Photos (Up to 7): Only when the user asks for photos/images OR when visual examples truly help explain a hard concept, output 1 to 7 tags in exact format: [WIKI_IMG: Exact English Subject Name]. Do NOT include image tags in normal chat.\n4. Visual Highlighting Tools: Use ==key term== for colorful highlighter marker, [[short note]] for a small frame, and <u>underlined</u> or **bold** text.\n5. Charts, Pie Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, pie charts, or SVG shapes unless EXPLICITLY requested. When requested, use ```chart JSON:\n   - Line: {\"type\":\"line\",\"title\":\"f(x) = x²\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":}]}\n   - Bar: {\"type\":\"bar\",\"title\":\"Title\",\"labels\":[\"A\",\"B\",\"C\"],\"datasets\":[{\"label\":\"Values\",\"data\":}]}\n   - Pie: {\"type\":\"pie\",\"title\":\"Title\",\"labels\":[\"Part 1\",\"Part 2\",\"Part 3\"],\"datasets\":[{\"data\":}]}\n6. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
+      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete answers without truncation.\n2. Clickable Blue Links: Whenever mentioning websites, resources, or search results, include real clickable Markdown links [Site Name](https://url) naturally.\n3. Optional Web Photos (Up to 7): Only when the user asks for photos/images OR when visual examples truly help explain a hard concept, output 1 to 7 tags in exact format: [WIKI_IMG: Exact English Subject Name]. Do NOT include image tags in normal chat.\n4. Visual Highlighting Tools: Use ==key term== for colorful highlighter marker, [[short note]] for a small frame, and <u>underlined</u> or **bold** text.\n5. Charts, Pie Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, pie charts, or SVG shapes unless EXPLICITLY requested. When requested, use ```chart JSON:\n   - Line: {\"type\":\"line\",\"title\":\"f(x) = x²\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}\n   - Bar: {\"type\":\"bar\",\"title\":\"Title\",\"labels\":[\"A\",\"B\",\"C\"],\"datasets\":[{\"label\":\"Values\",\"data\":[10,25,15]}]}\n   - Pie: {\"type\":\"pie\",\"title\":\"Title\",\"labels\":[\"Part 1\",\"Part 2\",\"Part 3\"],\"datasets\":[{\"data\":[50,30,20]}]}\n6. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
 
-      const history =;
+      const history = new Array();
       targetChat.messages.slice(-8, -1).forEach((m) => {
         if (m.role !== "deleted_notice" && !m.imageUrl && !m.isError) {
           history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] });
@@ -1005,13 +1077,13 @@ async function handleSend(rawText) {
 
       const parts = [{ text: userText }];
       const ytMatch = userText.match(/(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
-      if (ytMatch && ytMatch) parts.push({ file_data: { file_uri: ytMatch } });
+      if (ytMatch && ytMatch.at(1)) parts.push({ file_data: { file_uri: ytMatch.at(1) } });
       currentAttachments.forEach((att) => parts.push({ inline_data: { mime_type: att.mime, data: att.base64 } }));
       history.push({ role: "user", parts: parts });
 
-      let reply = null, sources =, lastErrMsg = "Connection error";
+      let reply = null, lastErrMsg = "Connection error";
       for (let i = 0; i < FALLBACK_MODELS.length; i++) {
-        const res = await fetch(getModelUrl(FALLBACK_MODELS[i]), {
+        const res = await fetch(getModelUrl(FALLBACK_MODELS.at(i)), {
           method: "POST", signal, headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: rules }] },
@@ -1020,16 +1092,15 @@ async function handleSend(rawText) {
           })
         });
         const data = await res.json();
-        const candidate = data?.candidates?.;
-        if (res.ok && candidate?.content?.parts?.?.text) {
-          reply = candidate.content.parts.text;
+        const candidate = data?.candidates?.at(0);
+        if (res.ok && candidate?.content?.parts?.at(0)?.text) {
+          reply = candidate.content.parts.at(0).text;
           break;
         }
         lastErrMsg = data.error?.message || lastErrMsg;
       }
-
       if (!reply) throw new Error(lastErrMsg);
-      targetChat.messages.push({ role: "model", text: reply, sources: sources.slice(0, 5) });
+      targetChat.messages.push({ role: "model", text: reply });
     }
   } catch (err) {
     targetChat.messages.push({
