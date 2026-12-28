@@ -817,20 +817,23 @@ function renderMessages() {
           else userHtml += '<div style="background:rgba(255,255,255,0.1); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">' + att.name + '</div>';
         });
       }
-      userHtml += '<div>' + m.text + '</div>';
-      msgDiv.innerHTML = '<div class="msg__user-bubble">' + userHtml + '</div>' +
-        '<div class="msg-actions-row">' +
-        '<button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button>' +
-        '<button type="button" class="action-chip-btn del-user-msg-btn" title="حذف الرسالة"><i class="bx bx-trash"></i></button>' +
-        '</div>';
+          const hasBotReply = chat.messages[idx + 1] && chat.messages[idx + 1].role === "model";
+      const delBtnHtml = hasBotReply
+        ? '<button type="button" class="action-chip-btn del-user-msg-btn" title="حذف الرسالة"><i class="bx bx-trash"></i></button>'
+        : '';
 
-      msgDiv.querySelector(".del-user-msg-btn").onclick = () => {
-        if (thinkingChatId !== null) return;
-        const hasBotReply = chat.messages[idx + 1] && chat.messages[idx + 1].role === "model";
-        chat.messages.splice(idx, hasBotReply ? 2 : 1, { role: "deleted_notice" });
-        saveChats();
-        renderMessages();
-      };
+      msgDiv.innerHTML = '<div class="msg__user-bubble">' + userHtml + '</div>' +
+        '<div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button>' + delBtnHtml + '</div>';
+
+      const delBtn = msgDiv.querySelector(".del-user-msg-btn");
+      if (delBtn) {
+        delBtn.onclick = () => {
+          if (thinkingChatId !== null) return;
+          chat.messages.splice(idx, 2, { role: "deleted_notice" });
+          saveChats();
+          renderMessages();
+        };
+      }
     } else {
       let botHtml = "";
       if (!m.isError) botHtml += '<div class="thought-done-header"><i class="bx bx-bulb bulb-icon"></i><span>' + t("thoughtDone") + '</span></div>';
@@ -915,7 +918,7 @@ async function handleSend(rawText) {
   if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(text) && currentLang !== "ja") applyLanguage("ja");
   else if (/[\u0600-\u06FF]/.test(text) && currentLang !== "ar") applyLanguage("ar");
   else if (/[éèêëàâîïôùûüçœ]|\b(bonjour|salut|merci|comment|pourquoi|avec|dans)\b/i.test(text) && currentLang !== "fr") applyLanguage("fr");
-  else if (/^[a-zA-Z0-9\s.,?!'"-]+\$/.test(text) && /[a-zA-Z]{3,}/.test(text) && currentLang !== "en") applyLanguage("en");
+  else if (/^[a-zA-Z0-9\s.,?!'"-]+$/.test(text) && /[a-zA-Z]{3,}/.test(text) && currentLang !== "en") applyLanguage("en");
 
   const isDirectImg = isDrawMode && attachedFiles.length === 0;
   if (isDirectImg && lastImageCreatedAt > 0) {
@@ -938,7 +941,8 @@ async function handleSend(rawText) {
 
   const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
 
-  try {
+
+    try {
     if (isDirectImg) {
       const trRes = await fetch(API_URL, {
         method: "POST", signal, headers: { "Content-Type": "application/json" },
@@ -949,7 +953,7 @@ async function handleSend(rawText) {
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete, well-structured answers without truncation.\n2. Visual Highlighting Tools (Use naturally to clarify concepts): Use ==key term== to highlight 2 to 4 important terms with a colorful highlighter marker, use [[short rule or takeaway]] to wrap important notes in a small frame, and use <u>underlined</u> or **bold** text for clarity. You may wrap literary/poetic Arabic text in {classic:text}.\n3. Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, or SVG shapes unless the user EXPLICITLY asks for them. When explicitly requested:\n   - For curves/charts/bars: output valid JSON wrapped in ```chart and ``` with structure: {\"type\":\"line\",\"title\":\"Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}.\n   - For geometric shapes/diagrams: output clean <svg viewBox=\"0 0 300 200\">...</svg> inside a ```svg code block.\n4. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
+      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete answers without truncation.\n2. Visual Highlighting Tools (Use naturally to clarify concepts): Use ==key term== to highlight 2 to 4 key terms with the highlighter marker, use [[short rule or formula]] to wrap key notes in a small frame, and use <u>underlined</u> or **bold** text for clarity. You may wrap literary/poetic Arabic text in {classic:text}.\n3. Charts, Pie Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, pie charts, or SVG shapes unless the user EXPLICITLY asks for them. When explicitly requested, output ONLY valid JSON wrapped in ```chart and ```:\n   - For line curves/functions f(x): {\"type\":\"line\",\"title\":\"f(x) = x²\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}\n   - For bar charts: {\"type\":\"bar\",\"title\":\"Title\",\"labels\":[\"A\",\"B\",\"C\"],\"datasets\":[{\"label\":\"Values\",\"data\":[10,25,15]}]}\n   - For pie/doughnut charts: {\"type\":\"pie\",\"title\":\"Title\",\"labels\":[\"Part 1\",\"Part 2\",\"Part 3\"],\"datasets\":[{\"data\":[50,30,20]}]}\n   - For geometric shapes/diagrams: output clean <svg viewBox=\"0 0 300 200\">...</svg> inside a ```svg code block.\n4. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
 
       const history = [];
       targetChat.messages.slice(-8, -1).forEach((m) => {
