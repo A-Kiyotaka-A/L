@@ -568,17 +568,116 @@ function cleanScientificText(txt) {
     .replace(/H_2O/g, "H₂O").replace(/CO_2/g, "CO₂").replace(/O_2/g, "O₂");
 }
 
+const DELETED_LABELS = {
+  ar: "تم إزالة الرسالة",
+  en: "Message removed",
+  fr: "Message supprimé",
+  ja: "メッセージが削除されました"
+};
+
 function parseText(txt) {
-  const cleaned = cleanScientificText(txt);
+  let cleaned = cleanScientificText(txt);
+  const markerColors = ["hl-yellow", "hl-green", "hl-blue", "hl-pink", "hl-purple"];
+  let mIdx = 0;
+
+  cleaned = cleaned.replace(/==([^=\n]+)==/g, (_, word) => {
+    const cls = markerColors[mIdx++ % markerColors.length];
+    return '<mark class="hl-marker ' + cls + '">' + word + '</mark>';
+  });
+
+  cleaned = cleaned.replace(/\[\[([^\[\]\n]+)\]\]/g, '<span class="mini-frame-box">$1</span>');
+  cleaned = cleaned.replace(/\{classic:([^}]+)\}/g, '<span class="font-classic">$1</span>');
+  cleaned = cleaned.replace(/\{mono:([^}]+)\}/g, '<span class="font-mono">$1</span>');
+
   if (typeof marked !== "undefined") {
+    marked.setOptions({ gfm: true, breaks: true });
     return marked.parse(cleaned).replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
   }
   return cleaned;
 }
 
+
+function renderInteractiveCharts(containerEl) {
+  containerEl.querySelectorAll("pre").forEach((pre) => {
+    const codeEl = pre.querySelector("code");
+    const raw = (codeEl ? codeEl.textContent : pre.textContent).trim();
+
+    if ((codeEl && codeEl.className.includes("svg")) || (raw.startsWith("<svg") && raw.endsWith("</svg>"))) {
+      const wrap = document.createElement("div");
+      wrap.className = "svg-shape-wrap";
+      wrap.innerHTML = raw;
+      pre.replaceWith(wrap);
+      return;
+    }
+
+    const isChartLang = (codeEl && codeEl.className.includes("chart")) || (raw.includes("{") && raw.includes('"datasets"') && raw.includes('"labels"'));
+    if (!isChartLang) return;
+    try {
+      const jsonStart = raw.indexOf("{"), jsonEnd = raw.lastIndexOf("}");
+      if (jsonStart === -1 || jsonEnd === -1) return;
+      const cfg = JSON.parse(raw.slice(jsonStart, jsonEnd + 1).replace(/,\s*([}\]])/g, "$1"));
+
+      const wrap = document.createElement("div");
+      wrap.className = "chart-box-wrap";
+      const canvas = document.createElement("canvas");
+      canvas.width = 540; canvas.height = 260;
+      canvas.style.width = "100%"; canvas.style.height = "auto";
+      wrap.appendChild(canvas);
+      pre.replaceWith(wrap);
+
+      const isLight = document.body.classList.contains("light_mode");
+      const textCol = isLight ? "#334155" : "#cbd5e1";
+      const gridCol = isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)";
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#60a5fa";
+      const lineCol = accent === "#ffffff" ? "#60a5fa" : accent;
+      const palette = [lineCol, "#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6"];
+
+      const ctx = canvas.getContext("2d");
+      const labels = cfg.labels || [], ds = (cfg.datasets && cfg.datasets[0]) || { data: [] }, vals = (ds.data || []).map(Number);
+      const padL = 46, padR = 20, padT = 36, padB = 34, w = canvas.width - padL - padR, h = canvas.height - padT - padB;
+      const minV = Math.min(0, ...vals), maxV = Math.max(1, ...vals), range = (maxV - minV) || 1;
+      ctx.fillStyle = textCol; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+      if (cfg.title) ctx.fillText(cfg.title, canvas.width / 2, 20);
+      ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const gy = padT + (h * g) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + w, gy); ctx.stroke();
+        ctx.fillStyle = textCol; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
+        ctx.fillText((maxV - (range * g) / 4).toFixed(1).replace(/\.0$/, ""), padL - 6, gy + 4);
+      }
+      const stepX = vals.length > 1 ? w / (vals.length - 1) : w / 2;
+      if (cfg.type === "bar") {
+        const bw = Math.min(36, (w / Math.max(1, vals.length)) * 0.6);
+        vals.forEach((v, i) => {
+          const x = padL + (w / vals.length) * i + (w / vals.length - bw) / 2;
+          const y = padT + h - ((v - minV) / range) * h, y0 = padT + h - ((0 - minV) / range) * h;
+          ctx.fillStyle = palette[i % palette.length];
+          ctx.fillRect(x, Math.min(y, y0), bw, Math.abs(y0 - y) || 2);
+          ctx.fillStyle = textCol; ctx.textAlign = "center";
+          if (labels[i] !== undefined) ctx.fillText(String(labels[i]), x + bw / 2, padT + h + 18);
+        });
+      } else {
+        ctx.strokeStyle = lineCol; ctx.lineWidth = 2.5; ctx.beginPath();
+        vals.forEach((v, i) => {
+          const x = padL + i * stepX, y = padT + h - ((v - minV) / range) * h;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        vals.forEach((v, i) => {
+          const x = padL + i * stepX, y = padT + h - ((v - minV) / range) * h;
+          ctx.fillStyle = lineCol; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = textCol; ctx.textAlign = "center";
+          if (labels[i] !== undefined) ctx.fillText(String(labels[i]), x, padT + h + 18);
+        });
+      }
+    } catch (e) {}
+  });
+}
+
+
 function enhanceCodeBlocks() {
   document.querySelectorAll("pre").forEach((pre) => {
-    if (pre.querySelector(".code-copy-header")) return;
+    if (pre.querySelector(".code-copy-header") || pre.querySelector("code.language-chart") || pre.querySelector("code.language-svg") || pre.innerText.includes('"datasets"')) return;
     const codeEl = pre.querySelector("code");
     if (!codeEl) return;
     const lang = [...codeEl.classList].find(c => c.startsWith("language-"))?.replace("language-", "") || "Code";
@@ -607,55 +706,27 @@ function renderSidebar() {
       : '';
     div.innerHTML = '<div class="chat-slot__left"><i class="bx bx-message-square-detail"></i><span class="chat-slot__title hide-on-collapse">' + chat.title + '</span></div><button type="button" class="dots-menu-btn hide-on-collapse"><i class="bx bx-dots-vertical-rounded"></i></button>' + dropdownHtml;
 
-    div.onclick = () => {
-      activeChatId = chat.id;
-      openDropdownId = null;
-      syncSendButtonForActiveChat();
-      renderSidebar();
-      renderMessages();
-      if (window.innerWidth <= 820) collapseSidebarOutside();
-    };
-
-    div.querySelector(".dots-menu-btn").onclick = (e) => {
-      e.stopPropagation();
-      openDropdownId = isMenuOpen ? null : chat.id;
-      renderSidebar();
-    };
-
+    div.onclick = () => { activeChatId = chat.id; openDropdownId = null; syncSendButtonForActiveChat(); renderSidebar(); renderMessages(); if (window.innerWidth <= 820) collapseSidebarOutside(); };
+    div.querySelector(".dots-menu-btn").onclick = (e) => { e.stopPropagation(); openDropdownId = isMenuOpen ? null : chat.id; renderSidebar(); };
     if (isMenuOpen) {
       div.querySelector(".rename-opt").onclick = (e) => {
-        e.stopPropagation();
-        openDropdownId = null;
-        renderSidebar();
-        openCustomModal({
-          title: t("renameTitle"),
-          showInput: true,
-          defaultValue: chat.title,
-          onConfirm: (newName) => {
-            if (newName) { chat.title = newName; saveChats(); renderSidebar(); }
-          }
-        });
+        e.stopPropagation(); openDropdownId = null; renderSidebar();
+        openCustomModal({ title: t("renameTitle"), showInput: true, defaultValue: chat.title, onConfirm: (newName) => { if (newName) { chat.title = newName; saveChats(); renderSidebar(); } } });
       };
       div.querySelector(".del-opt").onclick = (e) => {
-        e.stopPropagation();
-        openDropdownId = null;
-        renderSidebar();
-        openCustomModal({
-          title: t("deleteTitle"),
-          desc: t("deleteDesc"),
-          isDanger: true,
-          onConfirm: () => {
-            chats = chats.filter(c => c.id !== chat.id);
-            if (chats.length === 0) chats = [{ id: Date.now(), title: t("newChat"), messages: [] }];
-            if (activeChatId === chat.id) activeChatId = chats[0].id;
-            saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
-          }
-        });
+        e.stopPropagation(); openDropdownId = null; renderSidebar();
+        openCustomModal({ title: t("deleteTitle"), desc: t("deleteDesc"), isDanger: true, onConfirm: () => {
+          chats = chats.filter(c => c.id !== chat.id);
+          if (chats.length === 0) chats = [{ id: Date.now(), title: t("newChat"), messages: [] }];
+          if (activeChatId === chat.id) activeChatId = chats[0].id;
+          saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
+        }});
       };
     }
     chatSlotsEl.appendChild(div);
   });
 }
+
 
 function renderMessages() {
   const chat = getActiveChat();
@@ -671,74 +742,75 @@ function renderMessages() {
 
   chat.messages.forEach((m, idx) => {
     const msgDiv = document.createElement("div");
+
+    if (m.role === "deleted_notice") {
+      msgDiv.className = "msg msg--user";
+      msgDiv.innerHTML = '<div class="deleted-msg-banner"><span>' + (DELETED_LABELS[currentLang] || DELETED_LABELS.ar) + '</span><button type="button" class="deleted-banner-close" title="إخفاء"><i class="bx bx-x"></i></button></div>';
+      msgDiv.querySelector(".deleted-banner-close").onclick = () => {
+        chat.messages.splice(idx, 1);
+        saveChats();
+        renderMessages();
+      };
+      chatMessagesEl.appendChild(msgDiv);
+      return;
+    }
+
     msgDiv.className = "msg " + (m.role === "user" ? "msg--user" : "msg--bot");
 
     if (m.role === "user") {
       let userHtml = "";
       if (m.attachments && m.attachments.length > 0) {
         m.attachments.forEach((att) => {
-          if (att.type === "image" && att.previewUrl) {
-            userHtml += '<img src="' + att.previewUrl + '" style="max-width:210px; border-radius:12px; display:block; margin-bottom:8px;" />';
-          } else {
-            userHtml += '<div style="background:rgba(255,255,255,0.1); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">' + att.name + '</div>';
-          }
+          if (att.type === "image" && att.previewUrl) userHtml += '<img src="' + att.previewUrl + '" style="max-width:210px; border-radius:12px; display:block; margin-bottom:8px;" />';
+          else userHtml += '<div style="background:rgba(255,255,255,0.1); padding:6px 10px; border-radius:8px; font-size:0.82rem; margin-bottom:6px;">' + att.name + '</div>';
         });
       }
       userHtml += '<div>' + m.text + '</div>';
       msgDiv.innerHTML = '<div class="msg__user-bubble">' + userHtml + '</div>' +
-        '<div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button></div>';
+        '<div class="msg-actions-row">' +
+        '<button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button>' +
+        '<button type="button" class="action-chip-btn del-user-msg-btn" title="حذف الرسالة"><i class="bx bx-trash"></i></button>' +
+        '</div>';
+
+      msgDiv.querySelector(".del-user-msg-btn").onclick = () => {
+        if (thinkingChatId !== null) return;
+        const hasBotReply = chat.messages[idx + 1] && chat.messages[idx + 1].role === "model";
+        chat.messages.splice(idx, hasBotReply ? 2 : 1, { role: "deleted_notice" });
+        saveChats();
+        renderMessages();
+      };
     } else {
       let botHtml = "";
-      if (!m.isError) {
-        botHtml += '<div class="thought-done-header"><i class="bx bx-bulb bulb-icon"></i><span>' + t("thoughtDone") + '</span></div>';
-      }
-
-      if (m.imageUrl) {
-        botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" class="chat-generated-img" /></div>';
-      } else if (m.isError) {
-        botHtml += '<div class="msg__error-box"><i class="bx bx-error-circle" style="font-size:1.25rem;"></i><span>' + m.text + '</span></div>';
-      } else {
-        botHtml += '<div class="msg__bot-content">' + parseText(m.text) + '</div>';
-      }
+      if (!m.isError) botHtml += '<div class="thought-done-header"><i class="bx bx-bulb bulb-icon"></i><span>' + t("thoughtDone") + '</span></div>';
+      if (m.imageUrl) botHtml += '<div class="msg__bot-content"><img src="' + m.imageUrl + '" class="chat-generated-img" /></div>';
+      else if (m.isError) botHtml += '<div class="msg__error-box"><i class="bx bx-error-circle" style="font-size:1.25rem;"></i><span>' + m.text + '</span></div>';
+      else botHtml += '<div class="msg__bot-content">' + parseText(m.text) + '</div>';
 
       const likeClass = m.liked ? "action-chip-btn like-btn liked" : "action-chip-btn like-btn";
-      const actionsHtml = !m.imageUrl ? '<div class="msg-actions-row">' +
-        '<button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button>' +
-        '<button type="button" class="' + likeClass + '"><i class="bx ' + (m.liked ? 'bxs-like' : 'bx-like') + '"></i></button>' +
-        '<button type="button" class="action-chip-btn regen-btn"><i class="bx bx-refresh"></i></button>' +
-        '</div>' : '';
+      const actionsHtml = !m.imageUrl ? '<div class="msg-actions-row"><button type="button" class="action-chip-btn copy-btn"><i class="bx bx-copy"></i></button><button type="button" class="' + likeClass + '"><i class="bx ' + (m.liked ? 'bxs-like' : 'bx-like') + '"></i></button><button type="button" class="action-chip-btn regen-btn"><i class="bx bx-refresh"></i></button></div>' : '';
 
       msgDiv.innerHTML = botHtml + actionsHtml;
+      const botContentEl = msgDiv.querySelector(".msg__bot-content");
+      if (botContentEl && !m.imageUrl && !m.isError) renderInteractiveCharts(botContentEl);
 
       const genImg = msgDiv.querySelector(".chat-generated-img");
       if (genImg) genImg.onclick = () => openImageStudio(m.imageUrl);
-
       const likeBtn = msgDiv.querySelector(".like-btn");
       if (likeBtn) likeBtn.onclick = () => { m.liked = !m.liked; saveChats(); renderMessages(); };
-
       const regenBtn = msgDiv.querySelector(".regen-btn");
-      if (regenBtn) {
-        regenBtn.onclick = () => {
-          if (thinkingChatId !== null) return;
-          const prevUserMsg = chat.messages[idx - 1];
-          if (prevUserMsg && prevUserMsg.role === "user") {
-            chat.messages.splice(idx - 1, 2);
-            saveChats();
-            handleSend(prevUserMsg.text);
-          }
-        };
-      }
-    }
-
-    const copyBtn = msgDiv.querySelector(".copy-btn");
-    if (copyBtn) {
-      copyBtn.onclick = () => {
-        navigator.clipboard.writeText(m.text);
-        copyBtn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i>';
-        setTimeout(() => { copyBtn.innerHTML = '<i class="bx bx-copy"></i>'; }, 1600);
+      if (regenBtn) regenBtn.onclick = () => {
+        if (thinkingChatId !== null) return;
+        const prevUserMsg = chat.messages[idx - 1];
+        if (prevUserMsg && prevUserMsg.role === "user") { chat.messages.splice(idx - 1, 2); saveChats(); handleSend(prevUserMsg.text); }
       };
     }
 
+    const copyBtn = msgDiv.querySelector(".copy-btn");
+    if (copyBtn) copyBtn.onclick = () => {
+      navigator.clipboard.writeText(m.text);
+      copyBtn.innerHTML = '<i class="bx bx-check" style="color:#34d399;"></i>';
+      setTimeout(() => { copyBtn.innerHTML = '<i class="bx bx-copy"></i>'; }, 1600);
+    };
     chatMessagesEl.appendChild(msgDiv);
   });
 
@@ -749,42 +821,25 @@ function renderMessages() {
 
 
 document.getElementById("newChatBtn").onclick = () => {
-  if (chats.length >= 3) {
-    showAppToast(t("maxChatsErr"), true);
-    return;
-  }
+  if (chats.length >= 3) { showAppToast(t("maxChatsErr"), true); return; }
   const nc = { id: Date.now(), title: t("newChat"), messages: [] };
   chats.push(nc); activeChatId = nc.id; saveChats(); syncSendButtonForActiveChat(); renderSidebar(); renderMessages();
 };
 
 function syncSendButtonForActiveChat() {
   const isThisChatThinking = (thinkingChatId !== null && thinkingChatId === activeChatId);
-  if (isThisChatThinking) {
-    sendBtn.type = "button";
-    sendBtnIcon.className = "bx bx-stop";
-  } else {
-    sendBtn.type = "submit";
-    sendBtnIcon.className = "bx bx-up-arrow-alt";
-  }
+  sendBtn.type = isThisChatThinking ? "button" : "submit";
+  sendBtnIcon.className = isThisChatThinking ? "bx bx-stop" : "bx bx-up-arrow-alt";
 }
 
 sendBtn.onclick = (e) => {
-  if (thinkingChatId !== null && thinkingChatId === activeChatId && currentAbortController) {
-    e.preventDefault();
-    currentAbortController.abort();
-  }
+  if (thinkingChatId !== null && thinkingChatId === activeChatId && currentAbortController) { e.preventDefault(); currentAbortController.abort(); }
 };
 
 function createThinkingRow(isImageMode) {
-  const wrap = document.createElement("div");
-  wrap.className = "msg msg--bot";
-  let html = '<div class="thinking-row">' +
-    '<div class="white-orbs"><span></span><span></span><span></span></div>' +
-    '<span class="thinking-label">' + (isImageMode ? t("drawing") : t("thinking")) + '</span>' +
-    '</div>';
-  if (isImageMode) {
-    html += '<div class="image-gen-skeleton"></div>';
-  }
+  const wrap = document.createElement("div"); wrap.className = "msg msg--bot";
+  let html = '<div class="thinking-row"><div class="white-orbs"><span></span><span></span><span></span></div><span class="thinking-label">' + (isImageMode ? t("drawing") : t("thinking")) + '</span></div>';
+  if (isImageMode) html += '<div class="image-gen-skeleton"></div>';
   wrap.innerHTML = html;
   return wrap;
 }
@@ -792,12 +847,10 @@ function createThinkingRow(isImageMode) {
 async function generateAndShowImage(promptEn, label, chat) {
   const seed = Math.floor(Math.random() * 999999);
   const imgUrl = "https://image" + d + "pollinations" + d + "ai/prompt/" + encodeURIComponent(promptEn) + "?width=768&height=768&model=flux&nologo=true&seed=" + seed;
-
   const res = await fetch(imgUrl);
   if (!res.ok) throw new Error("Image server busy");
   const blob = await res.blob();
   if (blob.size < 45000) throw new Error("Image server busy");
-
   lastImageCreatedAt = Date.now();
   localStorage.setItem("lai_last_img_ts", String(lastImageCreatedAt));
   chat.messages.push({ role: "model", text: label, imageUrl: imgUrl });
@@ -807,104 +860,80 @@ async function handleSend(rawText) {
   const text = (rawText || "").trim();
   if ((!text && attachedFiles.length === 0) || thinkingChatId !== null) return;
 
-  const isDirectImg = isDrawMode && attachedFiles.length === 0;
+  if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(text) && currentLang !== "ja") applyLanguage("ja");
+  else if (/[\u0600-\u06FF]/.test(text) && currentLang !== "ar") applyLanguage("ar");
+  else if (/[éèêëàâîïôùûüçœ]|\b(bonjour|salut|merci|comment|pourquoi|avec|dans)\b/i.test(text) && currentLang !== "fr") applyLanguage("fr");
+  else if (/^[a-zA-Z0-9\s.,?!'"-]+\$/.test(text) && /[a-zA-Z]{3,}/.test(text) && currentLang !== "en") applyLanguage("en");
 
+  const isDirectImg = isDrawMode && attachedFiles.length === 0;
   if (isDirectImg && lastImageCreatedAt > 0) {
     const elapsedSec = Math.floor((Date.now() - lastImageCreatedAt) / 1000);
-    if (elapsedSec < 45) {
-      const remaining = 45 - elapsedSec;
-      showAppToast(t("waitImgErr").replace("{s}", remaining), true);
-      return;
-    }
+    if (elapsedSec < 45) { showAppToast(t("waitImgErr").replace("{s}", 45 - elapsedSec), true); return; }
   }
 
   promptInput.value = "";
   const targetChat = getActiveChat();
-  thinkingChatId = targetChat.id;
-  syncSendButtonForActiveChat();
-
-  currentAbortController = new AbortController();
-  const signal = currentAbortController.signal;
-
-  const currentAttachments = [...attachedFiles];
-  attachedFiles = [];
-  renderAttachmentPreviews();
-
+  thinkingChatId = targetChat.id; syncSendButtonForActiveChat();
+  currentAbortController = new AbortController(); const signal = currentAbortController.signal;
+  const currentAttachments = [...attachedFiles]; attachedFiles = []; renderAttachmentPreviews();
   const userText = text || "Analyze attachments";
   if (targetChat.messages.length === 0) targetChat.title = userText.slice(0, 22);
-
-  targetChat.messages.push({
-    role: "user",
-    text: userText,
-    attachments: currentAttachments.map((a) => ({ name: a.name, type: a.type, previewUrl: a.previewUrl }))
-  });
+  targetChat.messages.push({ role: "user", text: userText, attachments: currentAttachments.map((a) => ({ name: a.name, type: a.type, previewUrl: a.previewUrl })) });
   saveChats(); renderSidebar(); renderMessages();
 
   const thinkingRow = createThinkingRow(isDirectImg);
-  if (activeChatId === targetChat.id) {
-    chatMessagesEl.appendChild(thinkingRow);
-    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
-  }
+  if (activeChatId === targetChat.id) { chatMessagesEl.appendChild(thinkingRow); chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight; }
+
+  const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
 
   try {
     if (isDirectImg) {
       const trRes = await fetch(API_URL, {
         method: "POST", signal, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Translate to detailed English image prompt only (no extra words): " + text }] }] })
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Translate to detailed English image prompt only: " + text }] }] })
       });
       const trData = await trRes.json();
       const eng = trData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || text;
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L.ai, an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you. Strictly follow these rules:\n1. Interface Language Priority: The user's active interface language is " + selectedLangName + ". Always respond in " + selectedLangName + " with proper grammar and punctuation (unless the user explicitly asks to translate or write in another language).\n2. Domain Precision: Use scientific/math symbols only in scientific or mathematical contexts, written directly without $ signs.\n3. No Auto-Drawing: Never generate images automatically in normal chat.\n4. Complete Answers: Provide complete, well-structured answers without truncation.";
+      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete, well-structured answers without truncation.\n2. Visual Highlighting Tools (Use naturally to clarify concepts): Use ==key term== to highlight 2 to 4 important terms with a colorful highlighter marker, use [[short rule or takeaway]] to wrap important notes in a small frame, and use <u>underlined</u> or **bold** text for clarity. You may wrap literary/poetic Arabic text in {classic:text}.\n3. Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, or SVG shapes unless the user EXPLICITLY asks for them. When explicitly requested:\n   - For curves/charts/bars: output valid JSON wrapped in ```chart and ``` with structure: {\"type\":\"line\",\"title\":\"Title\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}.\n   - For geometric shapes/diagrams: output clean <svg viewBox=\"0 0 300 200\">...</svg> inside a ```svg code block.\n4. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
 
-      const history = [
-        { role: "user", parts: [{ text: rules }] },
-        { role: "model", parts: [{ text: "Understood! Ready to assist accurately in " + selectedLangName + "." }] }
-      ];
-      targetChat.messages.slice(-6, -1).forEach((m) => {
-        if (!m.imageUrl && !m.isError) {
+      const history = [];
+      targetChat.messages.slice(-8, -1).forEach((m) => {
+        if (m.role !== "deleted_notice" && !m.imageUrl && !m.isError) {
           history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] });
         }
       });
-
       const parts = [{ text: userText }];
       const ytMatch = userText.match(/(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
       if (ytMatch && ytMatch[1]) parts.push({ file_data: { file_uri: ytMatch[1] } });
-
-      currentAttachments.forEach((att) => {
-        parts.push({ inline_data: { mime_type: att.mime, data: att.base64 } });
-      });
+      currentAttachments.forEach((att) => parts.push({ inline_data: { mime_type: att.mime, data: att.base64 } }));
       history.push({ role: "user", parts: parts });
 
-      const res = await fetch(API_URL, {
-        method: "POST", signal, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: history,
-          generationConfig: {
-            maxOutputTokens: 8192,
-            temperature: currentAttachments.length > 0 ? 0.4 : 0.7,
-            thinkingConfig: { thinkingBudget: 1024 }
-          }
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || "Connection error");
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response";
+      let reply = null, lastErrMsg = "Connection error";
+      for (let i = 0; i < FALLBACK_MODELS.length; i++) {
+        const res = await fetch(API_BASE_URL + "/" + FALLBACK_MODELS[i] + ":generateContent?key=" + atob(ENCODED_API_KEY), {
+          method: "POST", signal, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: rules }] },
+            contents: history,
+            generationConfig: { maxOutputTokens: 8192, temperature: currentAttachments.length > 0 ? 0.4 : 0.7 }
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) { reply = data.candidates[0].content.parts[0].text; break; }
+        lastErrMsg = data.error?.message || lastErrMsg;
+        if (res.status !== 429 && res.status !== 503 && !/quota|rate|limit/i.test(lastErrMsg)) break;
+      }
+      if (!reply) throw new Error(lastErrMsg);
       targetChat.messages.push({ role: "model", text: reply });
     }
   } catch (err) {
-    if (err.name === "AbortError") {
-      targetChat.messages.push({ role: "model", text: t("stoppedMsg"), isError: true });
-    } else {
-      targetChat.messages.push({ role: "model", text: err.message, isError: true });
-    }
+    targetChat.messages.push({ role: "model", text: err.name === "AbortError" ? t("stoppedMsg") : err.message, isError: true });
   } finally {
-    thinkingChatId = null;
-    currentAbortController = null;
-    syncSendButtonForActiveChat();
-    saveChats();
+    thinkingChatId = null; currentAbortController = null;
+    syncSendButtonForActiveChat(); saveChats();
     if (activeChatId === targetChat.id) renderMessages();
   }
 }
@@ -919,41 +948,3 @@ if (promptForm) {
 
 applyThemeMode(currentMode);
 applyLanguage(currentLang);
-
-
-/* قص الفراغ الشفاف وتكبير شعار علامة التبويب لأقصى حجم */
-(function maximizeTabFavicon() {
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement("canvas");
-    c.width = img.width;
-    c.height = img.height;
-    const ctx = c.getContext("2d");
-    ctx.drawImage(img, 0, 0);
-    const data = ctx.getImageData(0, 0, c.width, c.height).data;
-    let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
-    for (let y = 0; y < c.height; y++) {
-      for (let x = 0; x < c.width; x++) {
-        if (data[(y * c.width + x) * 4 + 3] > 10) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-    if (maxX > minX && maxY > minY) {
-      const w = maxX - minX + 1, h = maxY - minY + 1, size = Math.max(w, h);
-      const out = document.createElement("canvas");
-      out.width = 64;
-      out.height = 64;
-      const octx = out.getContext("2d");
-      const scale = 64 / size; // ملء كامل مساحة الأيقونة 64x64 بدون حواف
-      octx.drawImage(c, minX, minY, w, h, (64 - w * scale) / 2, (64 - h * scale) / 2, w * scale, h * scale);
-      let link = document.querySelector("link[rel*='icon']");
-      if (!link) { link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
-      link.href = out.toDataURL("image/png");
-    }
-  };
-  img.src = "assets/logo.png?v=35";
-})();
