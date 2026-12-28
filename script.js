@@ -981,7 +981,7 @@ async function handleSend(rawText) {
     chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
   }
 
-  const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+   const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
 
   try {
     if (isDirectImg) {
