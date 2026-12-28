@@ -1009,7 +1009,7 @@ async function generateAndShowImage(promptEn, label, chat) {
 }
 
 
-       async function handleSend(rawText) {
+      async function handleSend(rawText) {
   const text = (rawText || "").trim();
   if ((!text && attachedFiles.length === 0) || thinkingChatId !== null) return;
 
@@ -1117,7 +1117,6 @@ async function generateAndShowImage(promptEn, label, chat) {
     if (activeChatId === targetChat.id) renderMessages();
   }
 }
-
 
         if (promptForm) {
   promptForm.onsubmit = (e) => {
