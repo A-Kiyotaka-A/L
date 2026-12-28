@@ -604,6 +604,7 @@ function renderInteractiveCharts(containerEl) {
     if ((codeEl && codeEl.className.includes("svg")) || (raw.startsWith("<svg") && raw.endsWith("</svg>"))) {
       const wrap = document.createElement("div");
       wrap.className = "svg-shape-wrap";
+      wrap.dir = "ltr";
       wrap.innerHTML = raw;
       pre.replaceWith(wrap);
       return;
