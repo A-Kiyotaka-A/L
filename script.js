@@ -892,23 +892,22 @@ function stampImageWithBrand(rawImgUrl) {
         const ctx = c.getContext("2d");
         ctx.drawImage(img, 0, 0, w, h);
 
-        // مستطيل أنيق يغطي الزاوية السفلية اليمنى بالكامل بختم L2.1-Plus
-        const boxW = Math.round(w * 0.25), boxH = Math.round(h * 0.065);
-        const pad = Math.round(w * 0.015);
-        const bx = w - boxW - pad, by = h - boxH - pad;
+        // مستطيل أسود قاتم ملتصق بالزاوية السفلية اليمنى تماماً
+        const boxW = Math.round(w * 0.27), boxH = Math.round(h * 0.068);
+        const bx = w - boxW, by = h - boxH;
         const accent = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#60a5fa";
 
-        ctx.fillStyle = "rgba(15, 15, 18, 0.88)";
+        ctx.fillStyle = "#000000";
         ctx.beginPath();
-        ctx.roundRect(bx, by, boxW, boxH, Math.round(boxH * 0.45));
+        ctx.roundRect(bx, by, boxW, boxH, [Math.round(boxH * 0.35), 0, 0, 0]);
         ctx.fill();
 
         ctx.strokeStyle = accent;
-        ctx.lineWidth = Math.max(2, Math.round(w * 0.003));
+        ctx.lineWidth = Math.max(2, Math.round(w * 0.0025));
         ctx.stroke();
 
         ctx.fillStyle = accent;
-        ctx.font = "800 " + Math.round(boxH * 0.48) + "px Inter, sans-serif";
+        ctx.font = "800 " + Math.round(boxH * 0.46) + "px Inter, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("L2.1-Plus", bx + boxW / 2, by + boxH / 2 + 1);
