@@ -429,3 +429,54 @@ pre { position: relative; direction: ltr; text-align: left; background: #0d1117;
   .chat-messages { padding: 14px 14px 140px; }
   .input-dock { padding: 8px 12px 12px; }
 }
+
+
+/* 1. ترتيب الشعار في اليسار وأمامه L2.1-Plus بخط سميك ونيوني ضبابي متغير اللون */
+.brand {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  direction: ltr;
+}
+
+.sidebar-neon-title {
+  margin-left: 26px; /* مسافة تعادل 5 حروف تقريباً عن الشعار */
+  font-family: "Inter", sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.3px;
+  color: var(--theme-accent);
+  text-shadow: 0 0 8px var(--theme-accent), 0 0 18px var(--theme-accent-soft);
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* 2. ضبط مقاس العبارة الترحيبية في الهاتف عند التبديل لليابانية أو الفرنسية أو الإنجليزية */
+.welcome-center {
+  padding-inline: 18px;
+  max-width: 100%;
+}
+
+.welcome-title {
+  text-align: center;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 820px) {
+  .welcome-title {
+    font-size: clamp(1.22rem, 5.2vw, 1.55rem);
+    max-width: 88vw;
+    margin-inline: auto;
+  }
+
+  html[lang="ja"] .welcome-title,
+  html[lang="fr"] .welcome-title,
+  html[lang="en"] .welcome-title {
+    font-size: clamp(1.15rem, 4.8vw, 1.42rem);
+    max-width: 85vw;
+  }
+}
+
