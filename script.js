@@ -1009,14 +1009,15 @@ async function generateAndShowImage(promptEn, label, chat) {
 }
 
 
-        async function handleSend(rawText) {
+       async function handleSend(rawText) {
   const text = (rawText || "").trim();
   if ((!text && attachedFiles.length === 0) || thinkingChatId !== null) return;
 
+  const enRegex = new RegExp("^[a-zA-Z0-9\\s.,?!'\"-]+$");
   if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(text) && currentLang !== "ja") applyLanguage("ja");
   else if (/[\u0600-\u06FF]/.test(text) && currentLang !== "ar") applyLanguage("ar");
   else if (/[éèêëàâîïôùûüçœ]|\b(bonjour|salut|merci|comment|pourquoi|avec|dans)\b/i.test(text) && currentLang !== "fr") applyLanguage("fr");
-  else if (/^[a-zA-Z0-9\s.,?!'"-]+\$/.test(text) && /[a-zA-Z]{3,}/.test(text) && currentLang !== "en") applyLanguage("en");
+  else if (enRegex.test(text) && /[a-zA-Z]{3,}/.test(text) && currentLang !== "en") applyLanguage("en");
 
   const isDirectImg = isDrawMode && attachedFiles.length === 0;
   if (isDirectImg && lastImageCreatedAt > 0) {
@@ -1066,7 +1067,7 @@ async function generateAndShowImage(promptEn, label, chat) {
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete answers without truncation.\n2. Clickable Blue Links: Whenever mentioning websites, resources, or search results, include real clickable Markdown links [Site Name](https://url) naturally.\n3. Optional Web Photos (Up to 7): Only when the user asks for photos/images OR when visual examples truly help explain a hard concept, output 1 to 7 tags in exact format: [WIKI_IMG: Exact English Subject Name]. Do NOT include image tags in normal chat.\n4. Visual Highlighting Tools: Use ==key term== for colorful highlighter marker, [[short note]] for a small frame, and <u>underlined</u> or **bold** text.\n5. Charts, Pie Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, pie charts, or SVG shapes unless EXPLICITLY requested. When requested, use ```chart JSON:\n   - Line: {\"type\":\"line\",\"title\":\"f(x) = x²\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}\n   - Bar: {\"type\":\"bar\",\"title\":\"Title\",\"labels\":[\"A\",\"B\",\"C\"],\"datasets\":[{\"label\":\"Values\",\"data\":[10,25,15]}]}\n   - Pie: {\"type\":\"pie\",\"title\":\"Title\",\"labels\":[\"Part 1\",\"Part 2\",\"Part 3\"],\"datasets\":[{\"data\":[50,30,20]}]}\n6. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
+      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete answers without truncation.\n2. Clickable Blue Links: Whenever mentioning websites, resources, or search results, include real clickable Markdown links [Site Name](https://url) naturally.\n3. Optional Web Photos (Up to 7): Only when the user asks for photos/images OR when visual examples truly help explain a hard concept, output 1 to 7 tags in exact format: [WIKI_IMG: Exact English Subject Name]. Do NOT include image tags in normal chat.\n4. Visual Highlighting Tools: Use ==key term== for colorful highlighter marker, [[short note]] for a small frame, and <u>underlined</u> or **bold** text.\n5. Charts, Pie Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, pie charts, or SVG shapes unless EXPLICITLY requested. When requested, output ONLY valid JSON wrapped in ```chart and ```:\n   - Line: {\"type\":\"line\",\"title\":\"f(x) = x²\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}\n   - Bar: {\"type\":\"bar\",\"title\":\"Title\",\"labels\":[\"A\",\"B\",\"C\"],\"datasets\":[{\"label\":\"Values\",\"data\":[10,25,15]}]}\n   - Pie: {\"type\":\"pie\",\"title\":\"Title\",\"labels\":[\"Part 1\",\"Part 2\",\"Part 3\"],\"datasets\":[{\"data\":[50,30,20]}]}\n6. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
 
       const history = new Array();
       targetChat.messages.slice(-8, -1).forEach((m) => {
@@ -1117,7 +1118,8 @@ async function generateAndShowImage(promptEn, label, chat) {
   }
 }
 
-if (promptForm) {
+
+        if (promptForm) {
   promptForm.onsubmit = (e) => {
     e.preventDefault();
     if (thinkingChatId !== null) return;
