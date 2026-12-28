@@ -560,3 +560,39 @@ body.light_mode .deleted-msg-banner {
 
 
 .hl-accent { background: var(--theme-accent-soft); color: var(--theme-accent); border-bottom: 2px solid var(--theme-accent); }
+
+
+/* روابط المصادر والإنترنت باللون الأزرق التفاعلي */
+.msg__bot-content a, .grounding-source-chip {
+  color: #38bdf8 !important;
+  text-decoration: underline;
+  font-weight: 600;
+  cursor: pointer;
+}
+.msg__bot-content a:hover { color: #7dd3fc !important; }
+
+.grounding-sources-bar {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+}
+.grounding-source-chip {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem;
+  background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+  padding: 4px 10px; border-radius: 999px; text-decoration: none !important;
+}
+
+/* شبكة الصور التوضيحية من الإنترنت (حتى 7 صور) */
+.wiki-gallery-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+  gap: 8px; margin: 10px 0 14px; max-width: 540px;
+}
+.wiki-thumb-item {
+  border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color);
+  background: var(--bg-input); cursor: zoom-in; transition: transform 0.2s;
+}
+.wiki-thumb-item:hover { transform: scale(1.03); border-color: var(--theme-accent); }
+.wiki-thumb-item img { width: 100%; height: 105px; object-fit: cover; display: block; }
+.wiki-thumb-caption {
+  padding: 4px 6px; font-size: 0.72rem; color: var(--text-muted);
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
