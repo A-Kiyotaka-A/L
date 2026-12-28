@@ -981,7 +981,7 @@ async function handleSend(rawText) {
     chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
   }
 
-   const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+   const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3-flash-preview"];
 
   try {
     if (isDirectImg) {
@@ -994,9 +994,9 @@ async function handleSend(rawText) {
       await generateAndShowImage(eng, text, targetChat);
     } else {
       const selectedLangName = t("langName");
-      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete answers without truncation.\n2. Live Web Search & Links: You have live Google Search access. When answering current events, facts, or providing websites, include clickable Markdown links [Site Name](https://url) naturally.\n3. Optional Web Photos (Up to 7): Only when the user asks for photos/images OR when visual examples truly help explain a hard concept, output 1 to 7 tags in exact format: [WIKI_IMG: Exact English Subject Name]. Do NOT include image tags in normal chat.\n4. Visual Highlighting Tools: Use ==key term== for colorful highlighter marker, [[short note]] for a small frame, and <u>underlined</u> or **bold** text.\n5. Charts, Pie Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, pie charts, or SVG shapes unless EXPLICITLY requested. When requested, use ```chart JSON:\n   - Line: {\"type\":\"line\",\"title\":\"f(x) = x²\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":[4,1,0,1,4]}]}\n   - Bar: {\"type\":\"bar\",\"title\":\"Title\",\"labels\":[\"A\",\"B\",\"C\"],\"datasets\":[{\"label\":\"Values\",\"data\":[10,25,15]}]}\n   - Pie: {\"type\":\"pie\",\"title\":\"Title\",\"labels\":[\"Part 1\",\"Part 2\",\"Part 3\"],\"datasets\":[{\"data\":[50,30,20]}]}\n6. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
+      const rules = "You are L2.1-Plus (L.ai), an advanced AI assistant developed by Anes Zedira (أنس زديرة). Never mention your developer's name unless explicitly asked who created or developed you.\n\nStrict Rules:\n1. Language & Completeness: Respond in " + selectedLangName + " with proper grammar and punctuation. Always provide complete answers without truncation.\n2. Clickable Blue Links: Whenever mentioning websites, resources, or search results, include real clickable Markdown links [Site Name](https://url) naturally.\n3. Optional Web Photos (Up to 7): Only when the user asks for photos/images OR when visual examples truly help explain a hard concept, output 1 to 7 tags in exact format: [WIKI_IMG: Exact English Subject Name]. Do NOT include image tags in normal chat.\n4. Visual Highlighting Tools: Use ==key term== for colorful highlighter marker, [[short note]] for a small frame, and <u>underlined</u> or **bold** text.\n5. Charts, Pie Charts, Tables & Shapes ONLY ON REQUEST: NEVER draw tables, charts, curves, bar graphs, pie charts, or SVG shapes unless EXPLICITLY requested. When requested, use ```chart JSON:\n   - Line: {\"type\":\"line\",\"title\":\"f(x) = x²\",\"labels\":[\"-2\",\"-1\",\"0\",\"1\",\"2\"],\"datasets\":[{\"label\":\"f(x)\",\"data\":}]}\n   - Bar: {\"type\":\"bar\",\"title\":\"Title\",\"labels\":[\"A\",\"B\",\"C\"],\"datasets\":[{\"label\":\"Values\",\"data\":}]}\n   - Pie: {\"type\":\"pie\",\"title\":\"Title\",\"labels\":[\"Part 1\",\"Part 2\",\"Part 3\"],\"datasets\":[{\"data\":}]}\n6. Symbols: Write math/chemistry symbols directly in Unicode (π, √, x², H₂O) without $ signs.";
 
-      const history = [];
+      const history =;
       targetChat.messages.slice(-8, -1).forEach((m) => {
         if (m.role !== "deleted_notice" && !m.imageUrl && !m.isError) {
           history.push({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] });
@@ -1005,36 +1005,29 @@ async function handleSend(rawText) {
 
       const parts = [{ text: userText }];
       const ytMatch = userText.match(/(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
-      if (ytMatch && ytMatch[1]) parts.push({ file_data: { file_uri: ytMatch[1] } });
+      if (ytMatch && ytMatch) parts.push({ file_data: { file_uri: ytMatch } });
       currentAttachments.forEach((att) => parts.push({ inline_data: { mime_type: att.mime, data: att.base64 } }));
       history.push({ role: "user", parts: parts });
 
-      let reply = null, sources = [], lastErrMsg = "Connection error";
+      let reply = null, sources =, lastErrMsg = "Connection error";
       for (let i = 0; i < FALLBACK_MODELS.length; i++) {
         const res = await fetch(getModelUrl(FALLBACK_MODELS[i]), {
           method: "POST", signal, headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: rules }] },
             contents: history,
-            tools: [{ googleSearch: {} }],
             generationConfig: { maxOutputTokens: 8192, temperature: currentAttachments.length > 0 ? 0.4 : 0.7 }
           })
         });
         const data = await res.json();
-        const candidate = data?.candidates?.[0];
-        if (res.ok && candidate?.content?.parts?.[0]?.text) {
-          reply = candidate.content.parts[0].text;
-          const chunks = candidate.groundingMetadata?.groundingChunks || [];
-          chunks.forEach((ch) => {
-            if (ch.web?.uri && ch.web?.title && !sources.some(s => s.uri === ch.web.uri)) {
-              sources.push({ uri: ch.web.uri, title: ch.web.title });
-            }
-          });
+        const candidate = data?.candidates?.;
+        if (res.ok && candidate?.content?.parts?.?.text) {
+          reply = candidate.content.parts.text;
           break;
         }
         lastErrMsg = data.error?.message || lastErrMsg;
-        if (res.status !== 429 && res.status !== 503 && !/quota|rate|limit/i.test(lastErrMsg)) break;
       }
+
       if (!reply) throw new Error(lastErrMsg);
       targetChat.messages.push({ role: "model", text: reply, sources: sources.slice(0, 5) });
     }
